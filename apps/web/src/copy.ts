@@ -77,7 +77,7 @@ export const UI = {
   fits: "Fits",
   tooTall: "Sticks out above the rim",
   overLimit: "Fits, but goes over 40 kg",
-  dragHint: "Drag an item into the box",
+  dragHint: "Tap a card to pick it, tap again to turn it, drag it into the box",
   time: "Time",
   scale: "Scale",
   fill: "Fill",
