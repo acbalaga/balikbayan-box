@@ -7,7 +7,7 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "test": "vitest run",
+    "test": "vitest run --dir test",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {

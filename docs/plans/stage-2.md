@@ -1,6 +1,6 @@
 # Stage 2 plan: playable grey box
 
-Status: **draft, waiting for Fred's OK**
+Status: **playable build done; playtest and tuning next** (plan approved by Fred on 2026-12-05)
 
 ## Goal
 
@@ -93,3 +93,31 @@ CI runs unit tests, the budget check and the smoke test.
 - **Stage 3, server and security:** add the Worker script to the same Worker: `/api/seed` (HMAC-signed, 15-minute, single-use tokens), `/api/result` (Turnstile, Valibot schema around `LogEvent`, `replay()`, D1 insert), headers and CSP, rate limit rule. The client switches seeds to the token. Constraint on Stage 2: no inline script or styles in `index.html`, so the CSP works without exceptions.
 - **Stage 4, the look:** custom GLSL materials, sala lighting, procedural item meshes per catalog item (still instanced, grouped by shape), post-processing, seal and weigh-in animations, low-power mode. Constraint on Stage 2: keep the item renderer instanced and the draw-call test in place.
 - **Stage 5, sharing and launch:** on-device 1080 × 1350 card, `/r/{id}` and `/og/{id}.png`, privacy page, security audit and scripted attacks, attach `box.acbalaga.dev`. Constraint on Stage 2: the scene must support a clean final frame without HUD (render target, not a DOM screenshot).
+
+## What was built (part 1: playable build)
+
+- `apps/web`: start screen, Nanay's note, packing HUD (timer, scale, fill, list, chats, tray with Iwan, Ikot / Tagilid / Hulog / Seal na), weigh-in and unpack, result screen. Every rule goes through `Run`; `Session` adds the pausable clock and the log.
+- Scene: one instanced mesh for all items (1 draw call), ghost preview (green fits, red doesn't), short drop animation, camera framed to the space the HUD leaves free on any screen shape. 9 draw calls in play.
+- Controls: drag from the tray and release over the box to drop; tap or drag on the box to aim, then Hulog. Keys: arrows, R, T, Space/Enter, 1 to 3 to pick, I for Iwan. Seal needs a second tap within 3 s.
+- Dev panel (`?dev`, plus `&seed=N` to force the Free Pack seed): draw calls and frame time, pile stats, seed restart, pause, download of the last 20 logs.
+- `apps/worker/wrangler.jsonc`: assets-only Worker `balikbayan-box`. `public/_headers` already sets the strict CSP, nosniff, referrer, permissions, frame and cache headers for static assets.
+- Spec and CLAUDE.md updated for Workers Builds deploys.
+
+## Tests and budgets
+
+- Web unit tests (17): pointer and keyboard mapping, session clock and log, copy rules (no em dashes, no brand names across all copy and 200 seeds of chats), Manila date.
+- Core fixtures test: every log in `packages/core/test/fixtures/*.json` must replay to its stored result. Seeded with two bot runs; Fred's exports go here.
+- Playwright smoke test (phone and desktop viewports) served through `wrangler dev` so the real CSP applies: full run, seal, result on screen equals `replay()` of the exported log, under 100 draw calls, no console errors; and the no-WebGL2 note.
+- Budget: 568 KB total (limit 1.5 MB), 142 KB JS gzipped (limit 250 KB). CI runs typecheck, unit tests, build, budget and the smoke test.
+
+## Changes from the plan
+
+- Wrangler is a root dev dependency (not in `apps/worker`) so Workers Builds finds it from the repo root. `.node-version` pins Node 22 for the build image.
+- `@playwright/test` pinned to 1.63.0 to match the browser in this environment; CI installs Chromium.
+- Security headers for static assets came early via `_headers` (cheap, and it proves the client runs under the strict CSP). Headers for API responses stay in Stage 3.
+- Run logs are saved to `localStorage` only in `?dev` mode.
+
+## Not yet done (part 2)
+
+- Fred's playtest on a phone, then tuning of bands, catalog and timing from his notes and exported logs.
+- The overweight unpack is covered by unit tests but not yet by the browser smoke test.

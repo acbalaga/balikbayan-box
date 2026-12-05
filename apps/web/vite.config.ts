@@ -8,5 +8,7 @@ export default defineConfig({
     // No data: URIs, so the CSP can stay at 'self'.
     assetsInlineLimit: 0,
     modulePreload: { polyfill: false },
+    // The real limit is the spec budget, enforced by scripts/budget.ts.
+    chunkSizeWarningLimit: 800,
   },
 });

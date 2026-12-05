@@ -1,0 +1,49 @@
+/** Full-screen panels: start, Nanay's note, result, and the no-WebGL2 note. */
+import { LIMIT_GRAMS, type Pile, type RunResult } from "@balikbayan/core";
+import { NOTE_GREETING, NOTE_SIGNOFF, NOTE_START, requestLine, titleText, UI } from "../copy.ts";
+import { clock, h, kg } from "./dom.ts";
+
+export function startScreen(onDaily: () => void, onFree: () => void): HTMLElement {
+  return h(
+    "section",
+    { class: "panel start" },
+    h("h1", { text: "Balikbayan Box" }),
+    h("p", { class: "tagline", text: UI.tagline }),
+    h("button", { class: "btn btn-big btn-primary", on: { click: onDaily } }, h("strong", { text: UI.daily }), h("small", { text: UI.dailySub })),
+    h("button", { class: "btn btn-big", on: { click: onFree } }, h("strong", { text: UI.free }), h("small", { text: UI.freeSub })),
+  );
+}
+
+export function noteScreen(pile: Pile, onStart: () => void): HTMLElement {
+  return h(
+    "section",
+    { class: "panel note", attrs: { "aria-label": "Nanay's list" } },
+    h("p", { class: "note-hand", text: NOTE_GREETING }),
+    h("ol", { class: "note-list" }, ...pile.requests.map((r) => h("li", { class: "note-hand", text: requestLine(r) }))),
+    h("p", { class: "note-hand note-sign", text: NOTE_SIGNOFF }),
+    h("button", { class: "btn btn-big btn-primary", text: NOTE_START, on: { click: onStart } }),
+  );
+}
+
+export function resultScreen(r: RunResult, onAgain: () => void, extra: HTMLElement | null): HTMLElement {
+  const rows: [string, string][] = [
+    ["Weight", `${kg(r.grams)} kg / ${kg(LIMIT_GRAMS)} kg`],
+    ["Fill", `${r.fillPercent}%`],
+    ["Requests met", `${r.requestsMet} of ${r.requestsTotal}`],
+    ["Items packed", String(r.itemsPacked)],
+    ["Time used", clock(r.sealMs)],
+  ];
+  return h(
+    "section",
+    { class: "panel result", attrs: { "aria-label": "Result" } },
+    h("p", { class: "result-title", attrs: { "data-title": r.title }, text: titleText(r.title) }),
+    h("p", { class: "result-score" }, h("span", { class: "score", text: String(r.score) }), h("span", { text: " / 1000" })),
+    h("dl", { class: "result-stats" }, ...rows.flatMap(([k, v]) => [h("dt", { text: k }), h("dd", { text: v })])),
+    h("button", { class: "btn btn-big btn-primary", text: UI.playAgain, on: { click: onAgain } }),
+    extra,
+  );
+}
+
+export function noWebglScreen(): HTMLElement {
+  return h("section", { class: "panel" }, h("h1", { text: "Balikbayan Box" }), h("p", { text: UI.noWebgl }));
+}

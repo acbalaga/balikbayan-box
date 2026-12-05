@@ -10,14 +10,21 @@
     "node": ">=22.12.0"
   },
   "scripts": {
+    "build": "npm run build --workspace @balikbayan/web",
+    "budget": "tsx scripts/budget.ts apps/web/dist",
     "test": "npm run test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present",
-    "sim": "npm run sim --workspace @balikbayan/core"
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tsconfig.tools.json",
+    "sim": "npm run sim --workspace @balikbayan/core",
+    "e2e": "playwright test --trace off",
+    "deploy": "wrangler deploy -c apps/worker/wrangler.jsonc",
+    "serve": "wrangler dev -c apps/worker/wrangler.jsonc"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@types/node": "26.6.11",
     "tsx": "4.23.15",
     "typescript": "7.0.2",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "wrangler": "4.171.0"
   }
 }
