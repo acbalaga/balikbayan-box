@@ -1,6 +1,6 @@
 # Stage 1 plan: core logic (no graphics)
 
-Status: **draft, waiting for Fred's OK**
+Status: **built** (plan approved by Fred on 2026-12-05)
 
 ## Scope
 
@@ -104,3 +104,40 @@ No runtime dependencies in `core`.
 ## Process note
 
 CLAUDE.md asks for a `stage-1-core` branch. This cloud session is set to push only to `claude/focused-rubin-qxam7q`, so Stage 1 work goes there and reaches `main` by PR.
+
+## What was built
+
+- `packages/core` with `prng`, `catalog` (60 items), `generator`, `grid`, `replay` (the `Run` engine and `replay()`), `score`, `daily`, `constants`.
+- `Run` is the one engine for both sides: the client will call `advance(t)` from its timer and `apply(event)` per move; the Worker calls `replay(seed, events)`.
+- `npm run sim [-- count metaSeed]` prints pile stats.
+- 74 tests: PRNG reference vectors, generator invariants over 10,000 seeds, the 1,000-distinct-piles acceptance test, grid rules, scoring and titles, replay determinism over 200 bot-played seeds, and 20+ tamper cases.
+- `.github/workflows/test.yml`: `npm ci`, `npm audit --audit-level=high`, typecheck, tests on PRs and on `main`. Actions pinned by commit SHA. No deploy step; that stays in Stage 3.
+
+## Changes from the plan
+
+- Added `@types/node` (dev only, 26.6.11) so test and sim files typecheck with Node globals. `src` is checked separately with no Node or DOM types, which keeps core pure.
+- `allowImportingTsExtensions` in the base tsconfig so imports use `.ts` paths that run unbundled under tsx and Vitest.
+- Unpack ends on its own the moment the box drops to 40 kg or under; any later removal is rejected. Removed items are gone, not returned to the tray.
+- The item-count test threshold is 75% in 45 to 60 (sim gives 79%, p5 to p95 is 44 to 65). The spread comes from how many awkward items a pile draws.
+
+## Sim results (10,000 seeds)
+
+| Measure | p5 | p50 | p95 |
+| --- | --- | --- | --- |
+| Items per pile | 44 | 54 | 65 |
+| Volume, cells (box = 384) | 423 | 427 | 447 |
+| Weight, g | 46,265 | 50,202 | 55,551 |
+
+Tier share 52 / 26 / 17 / 5.5%. No seed failed to land in both bands. About 0.9 ms per pile.
+
+## For Stage 2 tuning (not changed, needs play)
+
+- **Volume clusters at the bottom of the band** (110 to 116%), because the generator stops as soon as it reaches 110%. If piles feel too easy, draw a target volume inside the band per seed.
+- **The greedy test bot scores high.** With no time pressure and perfect placement it reaches a median 85% fill and score 905. Titles over 500 runs: Pwede na 250, May magtatampo 213, Kulang pa daw 30, Pro 7. Real drag-and-drop over 3 minutes should land lower, but if "Kulang pa daw" is meant to be the default ending, the bands or the box may need to tighten after Stage 2 playtests.
+- Catalog sizes and grams are first-pass numbers for an average density near 117 g/cell.
+
+## Deferred
+
+- Valibot schema for the log (Stage 3, wraps `LogEvent` and `MAX_LOG_EVENTS`).
+- Manila-date logic for the Daily Box (Stage 3; `dailySeed` takes the date string).
+- Human-played logs as replay fixtures (Stage 2).
