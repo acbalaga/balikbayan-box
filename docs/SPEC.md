@@ -153,7 +153,8 @@ Link preview bots ──────┤
         │               D1  Secrets  Edge cache
         └────────────────────────────────────┘
                         ▲
-   GitHub Actions: tests, npm audit, wrangler deploy on merge to main
+   GitHub Actions: tests, npm audit
+   Workers Builds (Cloudflare Git integration): wrangler deploy on merge to main
 ```
 
 The phone plays the whole game locally and talks to the Worker only twice per run: once for a signed seed, once to submit the placement log.
@@ -181,7 +182,7 @@ The design holds nothing worth stealing and trusts nothing the browser sends: no
 | Clickjacking and leaks | Site framed or referrers leaked | `frame-ancestors 'none'`, HSTS with preload, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, a tight `Permissions-Policy` |
 | Abusive share images | Offensive picture shown under the site's name | Server draws every preview card from numbers; no image upload endpoint exists |
 | Supply chain | A compromised npm package | Lockfile committed, exact versions, Dependabot alerts, three.js bundled and self-hosted (no CDN script), `npm audit` in CI |
-| Secret exposure | HMAC key or API token in the repo | Secrets only in Workers Secrets and GitHub Actions secrets; secret scanning on the repo; deploy token scoped to this one Worker |
+| Secret exposure | HMAC key or API token in the repo | Secrets only in Workers Secrets; the deploy token is held by Workers Builds on Cloudflare, not in GitHub; secret scanning on the repo |
 | Privacy | Personal data collected without need | No cookies, no analytics beyond cookieless Cloudflare Web Analytics, IPs used only transiently by the rate limiter and never stored |
 
 **Before launch:** audit the repo for security issues, test each control above with a scripted attack (forged token, replayed token, tampered log, oversized payload), and check the headers with an external scanner.
@@ -226,3 +227,4 @@ Five stages. Each ends with something playable or deployable.
 | Domain | acbalaga.dev (registered on Cloudflare). This game lives at box.acbalaga.dev; build and test on a workers.dev preview first |
 | Launch | When it's ready, with no seasonal deadline |
 | Link from the 5-Minute Pantry | Decide once both exist |
+| Deploys | Workers Builds (Cloudflare's Git integration) deploys `main` from Stage 2 on; GitHub Actions runs tests and audit only. Decided Dec 5, 2026 |

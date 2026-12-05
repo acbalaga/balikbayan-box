@@ -10,7 +10,7 @@ A 3-minute, shader-rendered browser game: pack a random pile of pasalubong into 
 
 1. **Plan before code.** At the start of each stage, write a short plan in `docs/plans/stage-N.md` (scope, files, tests, risks) and get Fred's OK before implementing.
 2. **One stage at a time,** in the order of the spec's Build plan. Each stage ends with passing tests and something runnable.
-3. **Small commits on a branch per stage** (`stage-1-core`, etc.), merged to `main` by PR. `main` deploys to production once Stage 3 sets up CI, so keep it green.
+3. **Small commits on a branch per stage** (`stage-1-core`, etc.), merged to `main` by PR. From Stage 2 on, Workers Builds deploys `main` to the workers.dev URL (and to box.acbalaga.dev after Stage 5), so keep it green.
 4. **Test first for the core logic.** PRNG, pile generator, packing and scoring must be deterministic and covered by unit tests before any rendering work.
 5. **Ask when the spec is silent** on something that changes gameplay, cost, security or the look. Make the call yourself for routine implementation details and note it in the stage plan.
 
@@ -26,7 +26,7 @@ A 3-minute, shader-rendered browser game: pack a random pile of pasalubong into 
 ## Non-negotiable rules
 
 - **Server is the authority.** The client never sends a score, a seed, text or an image. It sends a signed seed token and a placement log; the Worker replays and scores.
-- **No secrets in the repo.** HMAC key, Turnstile secret and Cloudflare API token live in Workers Secrets / GitHub Actions secrets only. `.dev.vars` is gitignored.
+- **No secrets in the repo.** HMAC key and Turnstile secret live in Workers Secrets only; the deploy token stays with Workers Builds on Cloudflare. `.dev.vars` is gitignored.
 - **No personal data.** No cookies, no accounts, no IP storage, no user-typed text.
 - **No third-party origins at runtime.** CSP `default-src 'self'` (Turnstile is the only allowed exception, scoped to its own origin).
 - **No real brands.** No real product names, logos, packaging designs or courier names in code, assets or copy.
