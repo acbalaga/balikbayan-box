@@ -139,3 +139,19 @@ What changed:
 - **Cancel:** releasing a tray drag over the tray or buttons cancels instead of dropping.
 - **Seeing the stack:** higher layers are tinted lighter so height reads at a glance.
 - Browser test added for drag-drop, cancel and rotate mid-drag. Real touch gestures (lift, second-finger rotate) still need checking on a phone.
+
+## Playtest round 2 (Fred, phone, 2026-12-05)
+
+Feedback: after dragging an item, rotating it meant tapping its card again; cards should show the item's shape; add zoom for the box, because on a phone the menus crowd the view and it is hard to see where the item goes.
+
+What changed:
+- **Shape on the card:** each card draws the item as a small isometric block in its current orientation, one tick line per cell, scaled so a 1×1×1 looks small next to a 4×4×2. The size line (`w×d×h`) follows the orientation too.
+- **Turn without re-picking:** tapping the card that is already picked turns it (a ↻ badge marks it). Each tray item remembers its own orientation, so switching between cards no longer resets a turn you set up. A tap is a press that moves less than 10 px; anything more is a drag.
+- **Zoom:** pinch on the box, `+`/`−` buttons on the right edge, or the mouse wheel (the wheel used to rotate; rotate stays on R and right click). Zoom runs 1× to 1.7×. When zoomed, the camera leans part way toward the held item so the landing spot stays in view without losing the walls. Zoom resets each run.
+- **Less clutter:** the requests list folds into a "Requests 0/3" chip (open by default on wide screens), the top bar and cards are slimmer, and narrow phones stack the card as icon + size on top, name underneath, so names no longer break mid-word.
+
+Self-critique fixes found while testing:
+- **Bug: touches on the box never reached the game on phones.** A CSS rule (`#ui > *`) out-ranked `.hud { pointer-events: none }`, so the whole HUD layer sat over the canvas. Mouse play hid it because aiming followed hover. One-finger aiming and pinch on the box now work; a CDP touch test (one-finger drag in, second-finger turn, pinch zoom) covers it.
+- First zoom cap (2.6×) filled a phone screen with floor and no walls; capped at 1.7× with a partial lean.
+
+Still open: tuning from exported logs, browser test for the overweight unpack.

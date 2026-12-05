@@ -13,6 +13,7 @@ import {
 import { chatMessage, COUNTER, UI } from "./copy.ts";
 import { randomSeed, todaysDailySeed } from "./game/seeds.ts";
 import { Session, type ExportedLog } from "./game/session.ts";
+import { isTap, pinchZoom, stepZoom, type Point } from "./input/gestures.ts";
 import { footprintAt, nextRot, nudge, stickyFootprint, type Cell } from "./input/mapping.ts";
 import { GameScene, webgl2Available } from "./scene/scene.ts";
 import { DevPanel, saveLog } from "./ui/dev.ts";
@@ -44,6 +45,12 @@ class App {
   private tip = false;
   private cell: Cell = { x: 0, z: 0 };
   private aim = { gx: BOX_W / 2, gz: BOX_D / 2 };
+  /** Each tray item remembers how the player turned it. */
+  private orient = new Map<number, { rot: Rot; tip: boolean }>();
+  private trayDown: { iid: number; at: Point; wasSelected: boolean; moved: boolean } | null = null;
+  private pointers = new Map<number, Point>();
+  private pinch: { dist: number; zoom: number } | null = null;
+  private zoom = 1;
   private onBox = false;
   private showPreview = false;
   private dragFromTray = false;
@@ -67,7 +74,11 @@ class App {
     this.canvas.addEventListener("pointerdown", (e) => this.onCanvasDown(e));
     window.addEventListener("pointermove", (e) => this.onPointerMove(e));
     window.addEventListener("pointerup", (e) => this.onPointerUp(e));
-    window.addEventListener("pointercancel", () => this.endDrag());
+    window.addEventListener("pointercancel", (e) => {
+      this.pointers.delete(e.pointerId);
+      this.pinch = null;
+      this.endDrag();
+    });
     this.canvas.addEventListener("wheel", (e) => this.onWheel(e), { passive: false });
     this.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
@@ -119,6 +130,8 @@ class App {
     this.aim = { gx: BOX_W / 2, gz: BOX_D / 2 };
     this.cell = { x: 0, z: 0 };
     this.showPreview = true;
+    this.orient.clear();
+    this.setZoom(1);
     this.hud = new Hud({
       onTrayDown: (iid, e) => this.onTrayDown(iid, e),
       onLeave: (iid) => this.act(session.leave(iid)),
@@ -126,6 +139,8 @@ class App {
       onTip: () => this.toggleTip(),
       onDrop: () => this.drop(),
       onSeal: () => this.seal(),
+      onZoom: (dir) => this.setZoom(stepZoom(this.zoom, dir)),
+      dimsOf: (iid) => this.dimsFor(iid),
     });
     this.ui.replaceChildren(this.hud.root);
     this.scene!.setHighlight([]);
@@ -149,15 +164,32 @@ class App {
   private select(iid: number | null): void {
     if (iid === this.selected) return;
     this.selected = iid;
-    this.rot = 0;
-    this.tip = false;
+    const o = iid === null ? undefined : this.orient.get(iid);
+    this.rot = o?.rot ?? 0;
+    this.tip = o?.tip ?? false;
     this.recentre();
+  }
+
+  private remember(): void {
+    if (this.selected !== null) this.orient.set(this.selected, { rot: this.rot, tip: this.tip });
+  }
+
+  private dimsFor(iid: number): Dims {
+    const cat = catalogById(this.session!.run.itemOf(iid)!.itemId);
+    const o = this.orient.get(iid);
+    return orientedDims(cat, o?.rot ?? 0, (o?.tip ?? false) && cat.tip);
   }
 
   private dims(): Dims | null {
     if (this.selected === null || !this.session) return null;
     const cat = catalogById(this.session.run.itemOf(this.selected)!.itemId);
     return orientedDims(cat, this.rot, this.tip && cat.tip);
+  }
+
+  private setZoom(z: number): void {
+    this.zoom = z;
+    this.scene?.setZoom(z);
+    this.canvas.dataset["zoom"] = z.toFixed(2);
   }
 
   private canTip(): boolean {
@@ -167,12 +199,14 @@ class App {
 
   private rotate(): void {
     this.rot = nextRot(this.rot);
+    this.remember();
     this.recentre();
   }
 
   private toggleTip(): void {
     if (!this.canTip()) return;
     this.tip = !this.tip;
+    this.remember();
     this.recentre();
   }
 
@@ -208,11 +242,12 @@ class App {
 
   // ---- input ---------------------------------------------------------------
   //
-  // Drag an item from the tray and release over the box to drop it. Releasing
-  // over the tray cancels. Dragging on the box itself only aims (no drop), then
-  // Drop places it. While dragging: a second finger tap, the R key, a right
-  // click or the mouse wheel rotates. The held item floats above the rim right
-  // under the aim point, with guides down to where it will land.
+  // Tray cards: tap to pick an item; tap the picked one again to rotate it (the
+  // card's block icon shows the current orientation). Drag a card and release
+  // over the box to drop it; release over the tray to cancel.
+  // Box: drag with one finger to aim (no drop; use Drop). Pinch to zoom, or the
+  // + and - buttons. While dragging a card, a second finger tap rotates.
+  // Desktop: R or right click rotates, the wheel zooms.
 
   private aimAt(clientX: number, clientY: number, lift: number): void {
     const d = this.dims();
@@ -232,6 +267,7 @@ class App {
     // Touch pointers are captured by the card; release so moves and the final
     // pointerup reach the window even if the tray re-renders mid-drag.
     (e.target as Element).releasePointerCapture?.(e.pointerId);
+    this.trayDown = { iid, at: { x: e.clientX, y: e.clientY }, wasSelected: this.selected === iid, moved: false };
     this.select(iid);
     this.dragFromTray = true;
     this.dragPointer = e.pointerId;
@@ -247,13 +283,20 @@ class App {
       return;
     }
     if (s.run.phase !== "packing") return;
-    if (this.dragPointer !== null) {
-      // A second finger (or button) while dragging rotates the held item.
-      if (e.pointerId !== this.dragPointer) this.rotate();
+    if (this.dragFromTray && this.dragPointer !== null && e.pointerId !== this.dragPointer) {
+      this.rotate(); // second finger while dragging a card
       return;
     }
     if (e.button === 2) {
       this.rotate();
+      return;
+    }
+    this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.pointers.size === 2) {
+      // Two fingers on the box: pinch zoom, and stop aiming.
+      const [a, b] = [...this.pointers.values()];
+      this.pinch = { dist: Math.hypot(a!.x - b!.x, a!.y - b!.y), zoom: this.zoom };
+      this.dragPointer = null;
       return;
     }
     this.dragFromTray = false;
@@ -262,7 +305,17 @@ class App {
   }
 
   private onPointerMove(e: PointerEvent): void {
+    if (this.pointers.has(e.pointerId)) this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (this.pinch && this.pointers.size === 2) {
+      const [a, b] = [...this.pointers.values()];
+      this.setZoom(pinchZoom(this.pinch.zoom, this.pinch.dist, Math.hypot(a!.x - b!.x, a!.y - b!.y)));
+      return;
+    }
     if (this.dragPointer === e.pointerId) {
+      if (this.trayDown && !this.trayDown.moved) {
+        if (isTap(this.trayDown.at, { x: e.clientX, y: e.clientY })) return;
+        this.trayDown.moved = true;
+      }
       this.aimAt(e.clientX, e.clientY, this.lift(e));
     } else if (e.pointerType === "mouse" && this.dragPointer === null && e.target === this.canvas && this.session?.run.phase === "packing") {
       this.aimAt(e.clientX, e.clientY, 0);
@@ -270,21 +323,31 @@ class App {
   }
 
   private onPointerUp(e: PointerEvent): void {
+    this.pointers.delete(e.pointerId);
+    if (this.pointers.size < 2) this.pinch = null;
     if (this.dragPointer !== e.pointerId) return;
-    const cancelled = this.hud?.isOverBottom(e.clientY) ?? true;
-    if (this.dragFromTray && this.onBox && !cancelled) this.drop();
+    const td = this.trayDown;
+    if (td && !td.moved) {
+      // A tap on a card: pick it, or rotate it if it was already picked.
+      if (td.wasSelected) this.rotate();
+      this.showPreview = true;
+    } else {
+      const cancelled = this.hud?.isOverBottom(e.clientY) ?? true;
+      if (this.dragFromTray && this.onBox && !cancelled) this.drop();
+    }
     this.endDrag();
   }
 
   private endDrag(): void {
     this.dragPointer = null;
     this.dragFromTray = false;
+    this.trayDown = null;
   }
 
   private onWheel(e: WheelEvent): void {
-    if (this.session?.run.phase !== "packing" || this.selected === null) return;
+    if (!this.session) return;
     e.preventDefault();
-    if (Math.abs(e.deltaY) > 4) this.rotate();
+    if (Math.abs(e.deltaY) > 4) this.setZoom(stepZoom(this.zoom, e.deltaY < 0 ? 1 : -1));
   }
 
   private onKey(e: KeyboardEvent): void {
@@ -372,6 +435,7 @@ class App {
         for (let x = 0; x < d.w; x++) for (let z = 0; z < d.d; z++) y = Math.max(y, s.run.box.columnHeight(this.cell.x + x, this.cell.z + z));
         const item = s.run.itemOf(this.selected)!;
         scene.showPreview(item.itemId, d, this.cell.x, Math.min(y, BOX_H), this.cell.z, p.ok);
+        scene.setFocus(this.cell.x + d.w / 2, this.cell.z + d.d / 2);
         this.hud.setFit(!p.ok ? "tooTall" : s.run.grams + item.grams > LIMIT_GRAMS ? "overLimit" : "fits");
       } else {
         scene.hidePreview();

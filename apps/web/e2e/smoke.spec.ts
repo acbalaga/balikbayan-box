@@ -90,6 +90,78 @@ test("drag from the tray drops on the box, release over the tray cancels, and ro
   await expect.poll(placed).toBeGreaterThan(0);
 });
 
+test("tapping the picked card turns it, and zoom buttons zoom", async ({ page }) => {
+  await page.goto("/?dev&seed=777");
+  await page.getByRole("button", { name: /Free Pack/ }).click();
+  await page.getByRole("button", { name: "Start packing" }).click();
+
+  // Find a card whose footprint changes when turned (not square).
+  const cards = page.locator(".card");
+  await expect(cards).toHaveCount(3);
+  let turned = false;
+  for (let i = 0; i < 3 && !turned; i++) {
+    const card = cards.nth(i);
+    await card.click(); // pick
+    const before = await card.locator(".card-meta").textContent();
+    const [w, d] = before!.split(" ")[0]!.split("\u00d7");
+    if (w === d) continue;
+    await cards.nth(i).click(); // tap again: turn
+    const after = await cards.nth(i).locator(".card-meta").textContent();
+    expect(after).not.toBe(before);
+    expect(after!.split(" ")[0]).toBe(`${d}\u00d7${w}\u00d7${before!.split(" ")[0]!.split("\u00d7")[2]}`);
+    turned = true;
+  }
+  expect(turned).toBe(true);
+
+  const canvas = page.locator("canvas#game");
+  await expect(canvas).toHaveAttribute("data-zoom", "1.00");
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await expect(canvas).not.toHaveAttribute("data-zoom", "1.00");
+  await page.getByRole("button", { name: "Zoom out" }).click();
+  await expect(canvas).toHaveAttribute("data-zoom", "1.00");
+});
+
+test("touch: drag a card in with one finger, rotate with a second, pinch to zoom", async ({ page, browserName }, info) => {
+  test.skip(info.project.name !== "phone" || browserName !== "chromium", "touch via CDP on the phone project");
+  await page.goto("/?dev&seed=777");
+  await page.getByRole("button", { name: /Free Pack/ }).tap();
+  await page.getByRole("button", { name: "Start packing" }).tap();
+  const cdp = await page.context().newCDPSession(page);
+  type P = { x: number; y: number; id: number };
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", points: P[]) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map((p) => ({ x: p.x, y: p.y, id: p.id })) });
+  const vp = page.viewportSize()!;
+  const fill = async () => Number((await page.locator(".topbar").innerText()).match(/(\d+)%/)![1]);
+
+  // Find a non-square item so a turn is visible on its card.
+  const cards = page.locator(".card");
+  let idx = 0;
+  for (; idx < 3; idx++) {
+    const [w, d] = (await cards.nth(idx).locator(".card-meta").textContent())!.split(" ")[0]!.split("\u00d7");
+    if (w !== d) break;
+  }
+  const before = await cards.nth(idx).locator(".card-meta").textContent();
+  const b = (await cards.nth(idx).boundingBox())!;
+  const start = { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 1 };
+  await touch("touchStart", [start]);
+  for (let k = 1; k <= 6; k++) await touch("touchMove", [{ x: vp.width / 2, y: start.y - (start.y - vp.height * 0.5) * (k / 6), id: 1 }]);
+  const held = { x: vp.width / 2, y: vp.height * 0.5, id: 1 };
+  // Second finger tap on the box rotates the held item.
+  await touch("touchStart", [held, { x: vp.width * 0.8, y: vp.height * 0.35, id: 2 }]);
+  await touch("touchEnd", [held]);
+  await expect(page.locator(".card.selected .card-meta")).not.toHaveText(before!);
+  await touch("touchEnd", []);
+  await expect.poll(fill).toBeGreaterThan(0);
+
+  // Pinch out on the box zooms in.
+  const c = { x: vp.width / 2, y: vp.height * 0.45 };
+  await touch("touchStart", [{ x: c.x - 30, y: c.y, id: 3 }, { x: c.x + 30, y: c.y, id: 4 }]);
+  for (let k = 1; k <= 5; k++) await touch("touchMove", [{ x: c.x - 30 - k * 15, y: c.y, id: 3 }, { x: c.x + 30 + k * 15, y: c.y, id: 4 }]);
+  await touch("touchEnd", []);
+  const zoom = Number(await page.locator("canvas#game").getAttribute("data-zoom"));
+  expect(zoom).toBeGreaterThan(1.5);
+});
+
 test("without WebGL2 the page shows a note instead of a broken canvas", async ({ page }) => {
   await page.addInitScript(() => {
     const orig = HTMLCanvasElement.prototype.getContext;

@@ -85,6 +85,10 @@ export class GameScene {
   private drops: DropAnim[] = [];
   private camY = 3;
   private insetTop = 0;
+  private zoom = 1;
+  /** Grid point the camera leans toward when zoomed in (the held item). */
+  private focus = { gx: BOX_W / 2, gz: BOX_D / 2 };
+  private look = new Vector3(0, 3, 0);
   private insetBottom = 0;
   private highlight = new Set<number>();
   private run: Run | null = null;
@@ -327,6 +331,14 @@ export class GameScene {
     return top;
   }
 
+  setZoom(z: number): void {
+    this.zoom = z;
+  }
+
+  setFocus(gx: number, gz: number): void {
+    this.focus = { gx, gz };
+  }
+
   /** Screen space covered by HUD bars (px), so the box is framed in what's left. */
   setInsets(top: number, bottom: number): void {
     this.insetTop = top;
@@ -342,13 +354,22 @@ export class GameScene {
     const tanV = Math.tan((this.camera.fov * Math.PI) / 360) * (usableH / h);
     const tanH = tanV * (w / usableH);
     const half = Math.atan(Math.min(tanV, tanH));
-    const dist = (radius * 0.86) / Math.sin(half);
+    const dist = (radius * 0.86) / Math.sin(half) / this.zoom;
     // Ease the aim upward as the stack rises, so the top layer stays in view.
     const targetY = BOX_H * 0.4 + this.stackHeight() * 0.15;
-    this.camY = this.reducedMotion ? targetY : this.camY + (targetY - this.camY) * 0.08;
+    // Zoomed in, lean toward the held item so the landing spot stays on screen.
+    // Lean at most 60% of the way to the held item so the walls stay in view.
+    const lean = Math.min(1, (this.zoom - 1) / 0.7) * 0.6;
+    const fx = lean * (this.focus.gx - BOX_W / 2);
+    const fz = lean * (this.focus.gz - BOX_D / 2);
+    const k = this.reducedMotion ? 1 : 0.12;
+    this.camY += (targetY - this.camY) * k;
+    this.look.x += (fx - this.look.x) * k;
+    this.look.z += (fz - this.look.z) * k;
+    this.look.y = this.camY;
     const dir = new Vector3(0, 0.86, 0.5).normalize();
-    this.camera.position.set(0, this.camY, 0).addScaledVector(dir, dist);
-    this.camera.lookAt(0, this.camY, 0);
+    this.camera.position.copy(this.look).addScaledVector(dir, dist);
+    this.camera.lookAt(this.look);
     // Shift the image so the box centres in the usable band, not the full screen.
     this.camera.setViewOffset(w, h, 0, (this.insetBottom - this.insetTop) / 2, w, h);
   }

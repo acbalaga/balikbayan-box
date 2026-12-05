@@ -1,5 +1,6 @@
 /** In-game HUD: top bar, Nanay's list, chat bubble, tray and action buttons. */
-import { LIMIT_GRAMS, catalogById, fillPercent, type PileItem } from "@balikbayan/core";
+import { LIMIT_GRAMS, catalogById, fillPercent, type Dims, type PileItem } from "@balikbayan/core";
+import { isoShape } from "./shape.ts";
 import { requestLine, shortName, UI, type ChatMessage } from "../copy.ts";
 import { TIER_COLORS } from "../scene/scene.ts";
 import type { Session } from "../game/session.ts";
@@ -12,6 +13,33 @@ export interface HudHandlers {
   onTip(): void;
   onDrop(): void;
   onSeal(): void;
+  onZoom(dir: 1 | -1): void;
+  /** Current orientation of a tray item (each item remembers its own). */
+  dimsOf(iid: number): Dims;
+}
+
+const SVG = "http://www.w3.org/2000/svg";
+
+function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>): SVGElementTagNameMap[K] {
+  const el = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+  return el;
+}
+
+/** Isometric block icon in the item's colour. Presentation attributes only (CSP-safe). */
+function shapeIcon(d: Dims, color: string): SVGSVGElement {
+  const size = 48;
+  const s = isoShape(d, size);
+  const root = svg("svg", { viewBox: `0 0 ${size} ${size}`, width: size, height: size, class: "shape", "aria-hidden": "true" });
+  root.append(
+    svg("polygon", { points: s.left, fill: color, "fill-opacity": 0.75, stroke: "#2b1d12", "stroke-width": 1, "stroke-linejoin": "round" }),
+    svg("polygon", { points: s.right, fill: color, "fill-opacity": 0.55, stroke: "#2b1d12", "stroke-width": 1, "stroke-linejoin": "round" }),
+    svg("polygon", { points: s.top, fill: color, stroke: "#2b1d12", "stroke-width": 1, "stroke-linejoin": "round" }),
+  );
+  for (const [x1, y1, x2, y2] of s.lines) {
+    root.append(svg("line", { x1, y1, x2, y2, stroke: "#2b1d12", "stroke-opacity": 0.35, "stroke-width": 0.75 }));
+  }
+  return root;
 }
 
 export class Hud {
@@ -20,7 +48,10 @@ export class Hud {
   private readonly scale = h("span", { class: "stat-value" });
   private readonly fill = h("span", { class: "stat-value" });
   private readonly scaleBox: HTMLElement;
-  private readonly list = h("ul", { class: "requests", attrs: { "aria-label": "Requests" } });
+  private readonly list = h("ul", { class: "requests-list", attrs: { id: "requests-list" } });
+  private readonly chipCount = h("span", { class: "chip-count" });
+  private readonly chip: HTMLButtonElement;
+  private readonly requests: HTMLElement;
   private readonly bubble = h("div", { class: "bubble", attrs: { role: "status", "aria-live": "polite" } });
   private readonly tray = h("div", { class: "tray", attrs: { "aria-label": "Next items" } });
   private readonly banner = h("div", { class: "banner hidden", attrs: { role: "alert" } });
@@ -44,6 +75,21 @@ export class Hud {
     this.dropBtn = h("button", { class: "btn btn-primary", text: UI.drop, attrs: { "aria-label": "Drop (Space)" }, on: { click: () => handlers.onDrop() } });
     this.sealBtn = h("button", { class: "btn btn-seal", text: UI.seal, on: { click: () => this.sealClick() } });
     this.actions = h("div", { class: "actions" }, this.rotateBtn, this.tipBtn, this.dropBtn, this.sealBtn);
+    this.chip = h(
+      "button",
+      { class: "chip", attrs: { "aria-expanded": "false", "aria-controls": "requests-list" }, on: { click: () => this.toggleRequests() } },
+      h("span", { text: UI.requests }),
+      this.chipCount,
+    );
+    this.requests = h("section", { class: "requests", attrs: { "aria-label": UI.requests } }, this.chip, this.list);
+    // Phones start with the list folded so the box has room; wide screens show it.
+    if (window.innerWidth >= 700) this.toggleRequests();
+    const zoom = h(
+      "div",
+      { class: "zoom", attrs: { role: "group", "aria-label": "Zoom" } },
+      h("button", { class: "btn btn-zoom", text: "+", attrs: { "aria-label": "Zoom in" }, on: { click: () => handlers.onZoom(1) } }),
+      h("button", { class: "btn btn-zoom", text: "\u2212", attrs: { "aria-label": "Zoom out" }, on: { click: () => handlers.onZoom(-1) } }),
+    );
 
     this.root = h(
       "div",
@@ -55,11 +101,17 @@ export class Hud {
         this.scaleBox,
         h("div", { class: "stat" }, h("span", { class: "stat-label", text: UI.fill }), this.fill),
       )),
-      this.list,
+      this.requests,
+      zoom,
       this.bubble,
       this.banner,
       (this.bottomBar = h("div", { class: "bottom" }, this.fit, this.tray, this.actions)),
     );
+  }
+
+  private toggleRequests(): void {
+    const open = this.requests.classList.toggle("open");
+    this.chip.setAttribute("aria-expanded", String(open));
   }
 
   topInset(): number {
@@ -128,6 +180,7 @@ export class Hud {
     this.tipBtn.disabled = !canTip;
 
     const reqs = run.activeRequests();
+    setText(this.chipCount, `${reqs.filter((r) => r.met).length}/${reqs.length}`);
     const listKey = reqs.map((r) => `${r.itemId}:${r.met}`).join("|");
     if (listKey !== this.listKey) {
       this.listKey = listKey;
@@ -142,7 +195,9 @@ export class Hud {
     }
 
     const tray = run.tray();
-    const trayKey = tray.map((i) => i.iid).join(",") + `|${selected}|${run.grams > LIMIT_GRAMS}`;
+    const trayKey =
+      tray.map((i) => { const d = this.handlers.dimsOf(i.iid); return `${i.iid}:${d.w}${d.d}${d.h}`; }).join(",") +
+      `|${selected}|${run.grams > LIMIT_GRAMS}`;
     if (trayKey !== this.trayKey) {
       this.trayKey = trayKey;
       this.tray.replaceChildren(...tray.map((item) => this.card(item, item.iid === selected, run.grams)));
@@ -151,23 +206,38 @@ export class Hud {
 
   private card(item: PileItem, selected: boolean, grams: number): HTMLElement {
     const cat = catalogById(item.itemId);
+    const d = this.handlers.dimsOf(item.iid);
     const heavy = grams + item.grams > LIMIT_GRAMS;
+    const name = shortName(item.itemId);
+    const color = TIER_COLORS[cat.tier];
     const swatch = h("span", { class: "swatch" });
-    swatch.style.setProperty("background", TIER_COLORS[cat.tier]);
-    const card = h(
+    swatch.style.setProperty("background", color);
+    const icon = h("span", { class: "card-icon" }, shapeIcon(d, color), selected ? h("span", { class: "rotate-badge", text: "\u21bb", attrs: { "aria-hidden": "true" } }) : null);
+    return h(
       "div",
       {
         class: `card${selected ? " selected" : ""}`,
-        attrs: { role: "button", tabindex: "0", "aria-pressed": String(selected), "data-iid": String(item.iid) },
+        attrs: {
+          role: "button",
+          tabindex: "0",
+          "aria-pressed": String(selected),
+          "aria-label": `${name}, ${d.w} by ${d.d} by ${d.h}, ${kg(item.grams)} kg. ${selected ? "Tap to rotate, or drag into the box." : "Tap to pick, or drag into the box."}`,
+          "data-iid": String(item.iid),
+        },
         on: { pointerdown: (e) => this.handlers.onTrayDown(item.iid, e) },
       },
       swatch,
-      h("span", { class: "card-name", text: shortName(item.itemId) }),
-      h("span", { class: "card-meta" + (heavy ? " heavy" : ""), text: `${cat.w}×${cat.d}×${cat.h} · ${kg(item.grams)} kg` }),
+      icon,
+      h(
+        "span",
+        { class: "card-text" },
+        h("span", { class: "card-name", text: name }),
+        h("span", { class: "card-meta" + (heavy ? " heavy" : ""), text: `${d.w}\u00d7${d.d}\u00d7${d.h} \u00b7 ${kg(item.grams)} kg` }),
+      ),
       h("button", {
-        class: "iwan",
+        class: "leave",
         text: UI.leave,
-        attrs: { "aria-label": `Leave ${shortName(item.itemId)} behind` },
+        attrs: { "aria-label": `Leave ${name} behind` },
         on: {
           pointerdown: (e) => e.stopPropagation(),
           click: (e) => {
@@ -177,6 +247,5 @@ export class Hud {
         },
       }),
     );
-    return card;
   }
 }
