@@ -49,7 +49,7 @@ describe("Session log", () => {
     expect(s.place(item.iid, 99, 0, 0, false).ok).toBe(false); // illegal, not logged
     expect(s.place(item.iid, 0, 0, 0, false).ok).toBe(true);
     clock.advance(2000);
-    expect(s.iwan(s.run.tray()[0]!.iid).ok).toBe(true);
+    expect(s.leave(s.run.tray()[0]!.iid).ok).toBe(true);
     clock.advance(20_000);
     expect(s.seal().ok).toBe(true);
     expect(s.events.map((e) => [e.op, e.t])).toEqual([
@@ -86,7 +86,7 @@ describe("Session log", () => {
           }
         return best !== null && s.place(it.iid, best.x, best.z, 0, false).ok;
       });
-      if (!placed) s.iwan(s.run.tray()[0]!.iid);
+      if (!placed) s.leave(s.run.tray()[0]!.iid);
     }
     clock.advance(1000);
     expect(s.seal().ok).toBe(true);

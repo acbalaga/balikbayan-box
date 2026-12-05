@@ -103,7 +103,8 @@ export class Session {
     return this.record({ t, op: "place", id, x, z, rot, tip });
   }
 
-  iwan(id: number): StepResult {
+  /** Leave a tray item behind for good (logged as the core "iwan" op). */
+  leave(id: number): StepResult {
     return this.record({ t: this.packT(), op: "iwan", id });
   }
 

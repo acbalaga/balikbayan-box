@@ -1,3 +1,34 @@
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("./fonts/atkinson-hyperlegible-next-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("./fonts/atkinson-hyperlegible-next-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Big Shoulders Display";
+  src: url("./fonts/big-shoulders-display-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Big Shoulders Stencil Display";
+  src: url("./fonts/big-shoulders-stencil-display-latin-800-normal.woff2") format("woff2");
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Kalam";
+  src: url("./fonts/kalam-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
 :root {
   --paper: #f3e6d3;
   --ink: #2b1d12;
@@ -5,7 +36,11 @@
   --accent: #c2502b;
   --ok: #2e7d4f;
   --line: #d8c3a5;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-ui: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --font-label: "Big Shoulders Display", "Arial Narrow", sans-serif;
+  --font-stencil: "Big Shoulders Stencil Display", "Arial Narrow", sans-serif;
+  --font-hand: "Kalam", "Bradley Hand", cursive;
+  font-family: var(--font-ui);
   font-size: 16px;
   color: var(--ink);
 }
@@ -20,6 +55,7 @@ body { touch-action: none; -webkit-user-select: none; user-select: none; overscr
 .hidden { display: none !important; }
 
 .btn {
+  white-space: nowrap;
   font: inherit; font-size: 1rem; min-height: 44px; padding: 0.5rem 0.9rem;
   border: 2px solid var(--ink); border-radius: 10px; background: var(--card); color: var(--ink);
   cursor: pointer; touch-action: manipulation;
@@ -37,17 +73,18 @@ body { touch-action: none; -webkit-user-select: none; user-select: none; overscr
   width: min(92vw, 420px); padding: 1.5rem; background: var(--card); border-radius: 16px;
   box-shadow: 0 10px 40px rgba(43, 29, 18, 0.25); text-align: center;
 }
-.panel h1 { margin: 0 0 0.25rem; font-size: 2rem; }
+.panel h1 { margin: 0 0 0.25rem; font-family: var(--font-stencil); font-weight: 800; font-size: 3rem; line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; }
+.start { border: 3px solid var(--ink); }
 .tagline { margin: 0 0 1rem; }
 
 .note { background: #fffdf5; text-align: left; transform: rotate(-1deg); border: 1px solid var(--line); }
-.note-hand { font-family: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive; font-size: 1.15rem; }
+.note-hand { font-family: var(--font-hand); font-size: 1.3rem; line-height: 1.35; }
 .note-list { padding-left: 1.4rem; }
 .note-sign { text-align: right; }
 
-.result-title { font-size: 1.6rem; font-weight: 800; margin: 0; }
+.result-title { font-family: var(--font-stencil); font-weight: 800; font-size: 2.4rem; line-height: 1.05; text-transform: uppercase; margin: 0; }
 .result-score { margin: 0.25rem 0 1rem; }
-.result-score .score { font-size: 2.6rem; font-weight: 800; }
+.result-score .score { font-family: var(--font-label); font-weight: 700; font-size: 3.2rem; }
 .result-stats { display: grid; grid-template-columns: auto auto; gap: 0.3rem 1rem; justify-content: center; text-align: left; }
 .result-stats dt { opacity: 0.75; }
 .result-stats dd { margin: 0; font-weight: 700; }
@@ -60,10 +97,10 @@ body { touch-action: none; -webkit-user-select: none; user-select: none; overscr
   background: rgba(255, 250, 241, 0.9); border-bottom: 1px solid var(--line);
 }
 .stat { display: flex; flex-direction: column; align-items: center; min-width: 5rem; }
-.stat-label { font-size: 0.8rem; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.04em; }
-.stat-value { font-size: 1.2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stat-label { font-size: 0.8rem; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.08em; }
+.stat-value { font-family: var(--font-label); font-size: 1.7rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 .stat.over .stat-value { color: #b3261e; }
-.stat.over .stat-value::after { content: " sobra"; font-size: 0.8rem; }
+.stat.over .stat-value::after { content: " over"; font-size: 0.8rem; }
 
 .requests {
   list-style: none; margin: 0.5rem; padding: 0.4rem 0.6rem; align-self: flex-start; max-width: 70vw;
@@ -79,13 +116,18 @@ body { touch-action: none; -webkit-user-select: none; user-select: none; overscr
   opacity: 0; transform: translateY(-8px); transition: opacity 0.2s, transform 0.2s; pointer-events: none;
 }
 .bubble.show { opacity: 1; transform: none; }
+.bubble-from { display: block; font-size: 0.85rem; }
+.fit { min-height: 1.4rem; margin-bottom: 0.3rem; text-align: center; font-weight: 700; }
+.fit[data-state="fits"] { color: var(--ok); }
+.fit[data-state="tooTall"], .fit[data-state="overLimit"] { color: #b3261e; }
+.fit[data-state="hint"] { font-weight: 400; opacity: 0.75; }
 
 .banner {
   position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); padding: 0.8rem 1.2rem;
   background: var(--card); border: 3px solid var(--accent); border-radius: 12px; text-align: center;
   display: flex; flex-direction: column; gap: 0.3rem; pointer-events: none;
 }
-.banner strong { font-size: 1.4rem; }
+.banner strong { font-family: var(--font-stencil); font-weight: 800; font-size: 2rem; text-transform: uppercase; }
 
 .bottom {
   margin-top: auto; padding: 0.5rem 0.5rem max(0.5rem, env(safe-area-inset-bottom));

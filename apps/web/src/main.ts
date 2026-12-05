@@ -10,10 +10,10 @@ import {
   type Dims,
   type Rot,
 } from "@balikbayan/core";
-import { chatLine, UI } from "./copy.ts";
+import { chatMessage, COUNTER, UI } from "./copy.ts";
 import { randomSeed, todaysDailySeed } from "./game/seeds.ts";
 import { Session, type ExportedLog } from "./game/session.ts";
-import { footprintAt, nextRot, nudge, type Cell } from "./input/mapping.ts";
+import { footprintAt, nextRot, nudge, stickyFootprint, type Cell } from "./input/mapping.ts";
 import { GameScene, webgl2Available } from "./scene/scene.ts";
 import { DevPanel, saveLog } from "./ui/dev.ts";
 import { h } from "./ui/dom.ts";
@@ -24,7 +24,7 @@ const params = new URLSearchParams(location.search);
 const DEV = params.has("dev");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** On touch, aim above the finger so the item isn't hidden under it. */
-const TOUCH_LIFT_PX = 70;
+const TOUCH_LIFT_PX = 90;
 
 declare global {
   interface Window {
@@ -43,7 +43,9 @@ class App {
   private rot: Rot = 0;
   private tip = false;
   private cell: Cell = { x: 0, z: 0 };
-  private aiming = false;
+  private aim = { gx: BOX_W / 2, gz: BOX_D / 2 };
+  private onBox = false;
+  private showPreview = false;
   private dragFromTray = false;
   private dragPointer: number | null = null;
   private stampTimer = 0;
@@ -66,6 +68,8 @@ class App {
     window.addEventListener("pointermove", (e) => this.onPointerMove(e));
     window.addEventListener("pointerup", (e) => this.onPointerUp(e));
     window.addEventListener("pointercancel", () => this.endDrag());
+    this.canvas.addEventListener("wheel", (e) => this.onWheel(e), { passive: false });
+    this.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
     if (DEV) {
       this.dev = new DevPanel({
@@ -87,7 +91,7 @@ class App {
   private showStart(): void {
     this.session = null;
     this.scene?.setHighlight([]);
-    this.scene?.hideGhost();
+    this.scene?.hidePreview();
     this.ui.replaceChildren(
       startScreen(
         () => this.showNote(todaysDailySeed()),
@@ -112,10 +116,12 @@ class App {
     this.selected = null;
     this.rot = 0;
     this.tip = false;
+    this.aim = { gx: BOX_W / 2, gz: BOX_D / 2 };
     this.cell = { x: 0, z: 0 };
+    this.showPreview = true;
     this.hud = new Hud({
       onTrayDown: (iid, e) => this.onTrayDown(iid, e),
-      onIwan: (iid) => this.act(session.iwan(iid)),
+      onLeave: (iid) => this.act(session.leave(iid)),
       onRotate: () => this.rotate(),
       onTip: () => this.toggleTip(),
       onDrop: () => this.drop(),
@@ -136,9 +142,16 @@ class App {
     }
     const tray = s.run.tray();
     if (this.selected === null || !tray.some((i) => i.iid === this.selected)) {
-      this.selected = tray[0]?.iid ?? null;
-      this.tip = false;
+      this.select(tray[0]?.iid ?? null);
     }
+  }
+
+  private select(iid: number | null): void {
+    if (iid === this.selected) return;
+    this.selected = iid;
+    this.rot = 0;
+    this.tip = false;
+    this.recentre();
   }
 
   private dims(): Dims | null {
@@ -154,18 +167,19 @@ class App {
 
   private rotate(): void {
     this.rot = nextRot(this.rot);
-    this.reclamp();
+    this.recentre();
   }
 
   private toggleTip(): void {
     if (!this.canTip()) return;
     this.tip = !this.tip;
-    this.reclamp();
+    this.recentre();
   }
 
-  private reclamp(): void {
+  /** Keep the item centred on the same spot after a turn, instead of pivoting on a corner. */
+  private recentre(): void {
     const d = this.dims();
-    if (d) this.cell = nudge(this.cell, 0, 0, d);
+    if (d) this.cell = footprintAt(this.aim.gx, this.aim.gz, d);
   }
 
   private drop(): void {
@@ -189,28 +203,39 @@ class App {
     }
     this.scene!.sync(this.session!.run, performance.now());
     this.ensureSelection();
-    this.reclamp();
+    this.recentre();
   }
 
   // ---- input ---------------------------------------------------------------
+  //
+  // Drag an item from the tray and release over the box to drop it. Releasing
+  // over the tray cancels. Dragging on the box itself only aims (no drop), then
+  // Drop places it. While dragging: a second finger tap, the R key, a right
+  // click or the mouse wheel rotates. The held item floats above the rim right
+  // under the aim point, with guides down to where it will land.
 
   private aimAt(clientX: number, clientY: number, lift: number): void {
     const d = this.dims();
     const g = this.scene!.pickGrid(clientX, clientY - lift);
     if (!d || !g) return;
-    this.cell = footprintAt(g.gx, g.gz, d);
-    this.aiming = g.gx > -2 && g.gx < BOX_W + 2 && g.gz > -2 && g.gz < BOX_D + 2;
+    this.aim = g;
+    this.onBox = g.gx > -1.5 && g.gx < BOX_W + 1.5 && g.gz > -1.5 && g.gz < BOX_D + 1.5;
+    this.cell = stickyFootprint(this.cell, g.gx, g.gz, d);
+    this.showPreview = true;
+  }
+
+  private lift(e: PointerEvent): number {
+    return e.pointerType === "touch" ? TOUCH_LIFT_PX : 0;
   }
 
   private onTrayDown(iid: number, e: PointerEvent): void {
-    if (this.selected !== iid) {
-      this.selected = iid;
-      this.tip = false;
-      this.reclamp();
-    }
+    // Touch pointers are captured by the card; release so moves and the final
+    // pointerup reach the window even if the tray re-renders mid-drag.
+    (e.target as Element).releasePointerCapture?.(e.pointerId);
+    this.select(iid);
     this.dragFromTray = true;
     this.dragPointer = e.pointerId;
-    this.aiming = false;
+    this.onBox = false;
   }
 
   private onCanvasDown(e: PointerEvent): void {
@@ -222,24 +247,32 @@ class App {
       return;
     }
     if (s.run.phase !== "packing") return;
+    if (this.dragPointer !== null) {
+      // A second finger (or button) while dragging rotates the held item.
+      if (e.pointerId !== this.dragPointer) this.rotate();
+      return;
+    }
+    if (e.button === 2) {
+      this.rotate();
+      return;
+    }
     this.dragFromTray = false;
     this.dragPointer = e.pointerId;
-    this.aimAt(e.clientX, e.clientY, e.pointerType === "touch" ? TOUCH_LIFT_PX : 0);
+    this.aimAt(e.clientX, e.clientY, this.lift(e));
   }
 
   private onPointerMove(e: PointerEvent): void {
-    if (this.dragPointer !== e.pointerId) {
-      if (e.pointerType === "mouse" && this.dragPointer === null && this.session?.run.phase === "packing" && e.target === this.canvas) {
-        this.aimAt(e.clientX, e.clientY, 0);
-      }
-      return;
+    if (this.dragPointer === e.pointerId) {
+      this.aimAt(e.clientX, e.clientY, this.lift(e));
+    } else if (e.pointerType === "mouse" && this.dragPointer === null && e.target === this.canvas && this.session?.run.phase === "packing") {
+      this.aimAt(e.clientX, e.clientY, 0);
     }
-    this.aimAt(e.clientX, e.clientY, e.pointerType === "touch" ? TOUCH_LIFT_PX : 0);
   }
 
   private onPointerUp(e: PointerEvent): void {
     if (this.dragPointer !== e.pointerId) return;
-    if (this.dragFromTray && this.aiming) this.drop();
+    const cancelled = this.hud?.isOverBottom(e.clientY) ?? true;
+    if (this.dragFromTray && this.onBox && !cancelled) this.drop();
     this.endDrag();
   }
 
@@ -248,23 +281,34 @@ class App {
     this.dragFromTray = false;
   }
 
+  private onWheel(e: WheelEvent): void {
+    if (this.session?.run.phase !== "packing" || this.selected === null) return;
+    e.preventDefault();
+    if (Math.abs(e.deltaY) > 4) this.rotate();
+  }
+
   private onKey(e: KeyboardEvent): void {
     const s = this.session;
     if (!s || s.run.phase !== "packing" || e.target instanceof HTMLInputElement) return;
     const d = this.dims();
+    const move = (dx: number, dz: number) => {
+      if (!d) return;
+      this.cell = nudge(this.cell, dx, dz, d);
+      this.aim = { gx: this.cell.x + d.w / 2, gz: this.cell.z + d.d / 2 };
+    };
     let handled = true;
     switch (e.key) {
       case "ArrowLeft":
-        if (d) this.cell = nudge(this.cell, -1, 0, d);
+        move(-1, 0);
         break;
       case "ArrowRight":
-        if (d) this.cell = nudge(this.cell, 1, 0, d);
+        move(1, 0);
         break;
       case "ArrowUp":
-        if (d) this.cell = nudge(this.cell, 0, -1, d);
+        move(0, -1);
         break;
       case "ArrowDown":
-        if (d) this.cell = nudge(this.cell, 0, 1, d);
+        move(0, 1);
         break;
       case "r":
       case "R":
@@ -283,22 +327,18 @@ class App {
       case "2":
       case "3": {
         const item = s.run.tray()[Number(e.key) - 1];
-        if (item) {
-          this.selected = item.iid;
-          this.tip = false;
-          this.reclamp();
-        }
+        if (item) this.select(item.iid);
         break;
       }
-      case "i":
-      case "I":
-        if (this.selected !== null) this.act(s.iwan(this.selected));
+      case "l":
+      case "L":
+        if (this.selected !== null) this.act(s.leave(this.selected));
         break;
       default:
         handled = false;
     }
     if (handled) {
-      this.aiming = true;
+      this.showPreview = true;
       e.preventDefault();
     }
   }
@@ -313,9 +353,8 @@ class App {
       const t = s.tick();
       t.chats.forEach((c) => {
         const k = s.pile.chats.indexOf(c);
-        this.hud!.showChat(chatLine(c, k, s.pile.seed, s.pile.requests));
+        this.hud!.showChat(chatMessage(c, k, s.pile.seed, s.pile.requests));
       });
-      if (t.chats.length > 0) this.ensureSelection();
 
       if (wasPacking && s.run.phase !== "packing") this.onSealed(s);
       if (s.run.phase === "unpacking") {
@@ -326,13 +365,17 @@ class App {
 
       this.ensureSelection();
       const d = this.dims();
-      if (s.run.phase === "packing" && d && this.aiming) {
+      const hidden = this.dragPointer !== null && !this.onBox;
+      if (s.run.phase === "packing" && d && this.selected !== null && this.showPreview && !hidden) {
         const p = s.run.box.probe(d, this.cell.x, this.cell.z);
         let y = 0;
         for (let x = 0; x < d.w; x++) for (let z = 0; z < d.d; z++) y = Math.max(y, s.run.box.columnHeight(this.cell.x + x, this.cell.z + z));
-        scene.showGhost(d, this.cell.x, Math.min(y, BOX_H), this.cell.z, p.ok);
+        const item = s.run.itemOf(this.selected)!;
+        scene.showPreview(item.itemId, d, this.cell.x, Math.min(y, BOX_H), this.cell.z, p.ok);
+        this.hud.setFit(!p.ok ? "tooTall" : s.run.grams + item.grams > LIMIT_GRAMS ? "overLimit" : "fits");
       } else {
-        scene.hideGhost();
+        scene.hidePreview();
+        this.hud.setFit(s.run.phase === "packing" ? "hint" : null);
       }
       this.hud.update(s, this.selected, this.canTip());
       scene.setInsets(this.hud.topInset(), this.hud.bottomInset());
@@ -346,9 +389,9 @@ class App {
 
   private onSealed(s: Session): void {
     this.hud!.setPackingControls(false);
-    this.scene!.hideGhost();
+    this.scene!.hidePreview();
     if (s.run.phase === "unpacking") {
-      this.hud!.showBanner(UI.over, UI.overHelp);
+      this.hud!.showBanner(COUNTER.over, UI.overHelp);
     }
   }
 
@@ -359,7 +402,7 @@ class App {
     this.scene!.setHighlight([]);
     this.scene!.sync(s.run, performance.now());
     const under = log.result.grams <= LIMIT_GRAMS;
-    if (under) this.hud!.showBanner(UI.under);
+    if (under) this.hud!.showBanner(COUNTER.under);
     this.stampTimer = window.setTimeout(() => {
       this.stampTimer = 0;
       this.session = null;

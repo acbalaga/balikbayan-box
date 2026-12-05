@@ -1,13 +1,13 @@
 /** Full-screen panels: start, Nanay's note, result, and the no-WebGL2 note. */
 import { LIMIT_GRAMS, type Pile, type RunResult } from "@balikbayan/core";
-import { NOTE_GREETING, NOTE_SIGNOFF, NOTE_START, requestLine, titleText, UI } from "../copy.ts";
+import { NOTE_GREETING, NOTE_SIGNOFF, requestLine, titleText, UI } from "../copy.ts";
 import { clock, h, kg } from "./dom.ts";
 
 export function startScreen(onDaily: () => void, onFree: () => void): HTMLElement {
   return h(
     "section",
     { class: "panel start" },
-    h("h1", { text: "Balikbayan Box" }),
+    h("h1", { text: UI.title }),
     h("p", { class: "tagline", text: UI.tagline }),
     h("button", { class: "btn btn-big btn-primary", on: { click: onDaily } }, h("strong", { text: UI.daily }), h("small", { text: UI.dailySub })),
     h("button", { class: "btn btn-big", on: { click: onFree } }, h("strong", { text: UI.free }), h("small", { text: UI.freeSub })),
@@ -21,7 +21,7 @@ export function noteScreen(pile: Pile, onStart: () => void): HTMLElement {
     h("p", { class: "note-hand", text: NOTE_GREETING }),
     h("ol", { class: "note-list" }, ...pile.requests.map((r) => h("li", { class: "note-hand", text: requestLine(r) }))),
     h("p", { class: "note-hand note-sign", text: NOTE_SIGNOFF }),
-    h("button", { class: "btn btn-big btn-primary", text: NOTE_START, on: { click: onStart } }),
+    h("button", { class: "btn btn-big btn-primary", text: UI.noteStart, on: { click: onStart } }),
   );
 }
 
