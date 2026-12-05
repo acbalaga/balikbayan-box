@@ -121,3 +121,21 @@ CI runs unit tests, the budget check and the smoke test.
 
 - Fred's playtest on a phone, then tuning of bands, catalog and timing from his notes and exported logs.
 - The overweight unpack is covered by unit tests but not yet by the browser smoke test.
+
+## Playtest round 1 (Fred, 2026-12-05)
+
+Feedback: fonts looked generic; too much cringy Taglish in the UI; aiming, rotating and seeing where an item lands were hard.
+
+Decisions with Fred:
+- **Language:** UI (buttons, labels, instructions) is plain English. Characters keep Taglish: Nanay's note, group chat messages, the cargo counter lines and the result titles from the spec.
+- **Placing:** keep drag and release, refined (not a new model).
+- **Fonts:** "shipping label" direction.
+
+What changed:
+- **Fonts**, self-hosted, 74 KB, SIL Open Font License (licenses served at `/font-licenses.txt`): Big Shoulders Stencil Display for the title, result title and counter banner; Big Shoulders Display for timer, scale and score; Atkinson Hyperlegible Next for UI text; Kalam for Nanay's handwritten note.
+- **Copy:** UI rewritten in English (Leave, Rotate, Tip over, Drop, Seal box, Start packing, Play again). Chats now show the sender and read like a family group chat ("Pasabay naman ng rice cooker. Bayaran ko na lang pag-uwi mo."). New test: no Tagalog words in UI strings.
+- **Aiming:** the held item floats just above the rim under the aim point, see-through with an outline; a green (fits) or red (doesn't) landing ghost with an outline sits where it will land, joined by corner guides. A status line says "Fits", "Sticks out above the rim" or "Fits, but goes over 40 kg". Touch lift raised to 90 px. Sticky snapping: the footprint only moves once the pointer is 0.3 cell past a boundary (unit-tested).
+- **Rotating:** turns keep the item centred on the aim point instead of pivoting on a corner. While dragging, a second finger tap rotates; on desktop R, right click or the mouse wheel. Rotate button kept.
+- **Cancel:** releasing a tray drag over the tray or buttons cancels instead of dropping.
+- **Seeing the stack:** higher layers are tinted lighter so height reads at a glance.
+- Browser test added for drag-drop, cancel and rotate mid-drag. Real touch gestures (lift, second-finger rotate) still need checking on a phone.

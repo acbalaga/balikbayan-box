@@ -1,13 +1,13 @@
 /** In-game HUD: top bar, Nanay's list, chat bubble, tray and action buttons. */
 import { LIMIT_GRAMS, catalogById, fillPercent, type PileItem } from "@balikbayan/core";
-import { requestLine, shortName, UI } from "../copy.ts";
+import { requestLine, shortName, UI, type ChatMessage } from "../copy.ts";
 import { TIER_COLORS } from "../scene/scene.ts";
 import type { Session } from "../game/session.ts";
 import { clock, h, kg, setText } from "./dom.ts";
 
 export interface HudHandlers {
   onTrayDown(iid: number, e: PointerEvent): void;
-  onIwan(iid: number): void;
+  onLeave(iid: number): void;
   onRotate(): void;
   onTip(): void;
   onDrop(): void;
@@ -24,6 +24,7 @@ export class Hud {
   private readonly bubble = h("div", { class: "bubble", attrs: { role: "status", "aria-live": "polite" } });
   private readonly tray = h("div", { class: "tray", attrs: { "aria-label": "Next items" } });
   private readonly banner = h("div", { class: "banner hidden", attrs: { role: "alert" } });
+  private readonly fit = h("div", { class: "fit", attrs: { "aria-live": "polite" } });
   readonly rotateBtn: HTMLButtonElement;
   readonly tipBtn: HTMLButtonElement;
   readonly dropBtn: HTMLButtonElement;
@@ -37,8 +38,8 @@ export class Hud {
   private sealArmed = 0;
 
   constructor(private readonly handlers: HudHandlers) {
-    this.scaleBox = h("div", { class: "stat" }, h("span", { class: "stat-label", text: "Scale" }), this.scale);
-    this.rotateBtn = h("button", { class: "btn", text: UI.rotate, attrs: { "aria-label": "Rotate (R)" }, on: { click: () => handlers.onRotate() } });
+    this.scaleBox = h("div", { class: "stat" }, h("span", { class: "stat-label", text: UI.scale }), this.scale);
+    this.rotateBtn = h("button", { class: "btn", text: `\u21bb ${UI.rotate}`, attrs: { "aria-label": "Rotate (R)" }, on: { click: () => handlers.onRotate() } });
     this.tipBtn = h("button", { class: "btn", text: UI.tip, attrs: { "aria-label": "Tip on its side (T)" }, on: { click: () => handlers.onTip() } });
     this.dropBtn = h("button", { class: "btn btn-primary", text: UI.drop, attrs: { "aria-label": "Drop (Space)" }, on: { click: () => handlers.onDrop() } });
     this.sealBtn = h("button", { class: "btn btn-seal", text: UI.seal, on: { click: () => this.sealClick() } });
@@ -50,14 +51,14 @@ export class Hud {
       (this.topbar = h(
         "div",
         { class: "topbar" },
-        h("div", { class: "stat" }, h("span", { class: "stat-label", text: "Time" }), this.timer),
+        h("div", { class: "stat" }, h("span", { class: "stat-label", text: UI.time }), this.timer),
         this.scaleBox,
-        h("div", { class: "stat" }, h("span", { class: "stat-label", text: "Fill" }), this.fill),
+        h("div", { class: "stat" }, h("span", { class: "stat-label", text: UI.fill }), this.fill),
       )),
       this.list,
       this.bubble,
       this.banner,
-      (this.bottomBar = h("div", { class: "bottom" }, this.tray, this.actions)),
+      (this.bottomBar = h("div", { class: "bottom" }, this.fit, this.tray, this.actions)),
     );
   }
 
@@ -83,8 +84,8 @@ export class Hud {
     }
   }
 
-  showChat(text: string): void {
-    this.bubble.textContent = text;
+  showChat(msg: ChatMessage): void {
+    this.bubble.replaceChildren(h("strong", { class: "bubble-from", text: msg.from }), h("span", { text: msg.text }));
     this.bubble.classList.add("show");
     window.clearTimeout(this.bubbleTimer);
     this.bubbleTimer = window.setTimeout(() => this.bubble.classList.remove("show"), 6000);
@@ -99,7 +100,20 @@ export class Hud {
     this.banner.classList.add("hidden");
   }
 
+  /** Status of the held item at its current spot. */
+  setFit(state: "fits" | "tooTall" | "overLimit" | "hint" | null): void {
+    const text = state === null ? "" : state === "hint" ? UI.dragHint : UI[state];
+    setText(this.fit, text);
+    this.fit.dataset["state"] = state ?? "";
+  }
+
+  /** Is this screen point over the bottom bar (tray and buttons)? Releasing there cancels a drag. */
+  isOverBottom(clientY: number): boolean {
+    return clientY >= this.bottomBar.getBoundingClientRect().top;
+  }
+
   setPackingControls(on: boolean): void {
+    this.fit.classList.toggle("hidden", !on);
     this.actions.classList.toggle("hidden", !on);
     this.tray.classList.toggle("hidden", !on);
   }
@@ -152,13 +166,13 @@ export class Hud {
       h("span", { class: "card-meta" + (heavy ? " heavy" : ""), text: `${cat.w}×${cat.d}×${cat.h} · ${kg(item.grams)} kg` }),
       h("button", {
         class: "iwan",
-        text: UI.iwan,
-        attrs: { "aria-label": `${UI.iwan}: leave ${shortName(item.itemId)} behind` },
+        text: UI.leave,
+        attrs: { "aria-label": `Leave ${shortName(item.itemId)} behind` },
         on: {
           pointerdown: (e) => e.stopPropagation(),
           click: (e) => {
             e.stopPropagation();
-            this.handlers.onIwan(item.iid);
+            this.handlers.onLeave(item.iid);
           },
         },
       }),

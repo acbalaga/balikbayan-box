@@ -42,3 +42,20 @@ export function nudge(c: Cell, dx: number, dz: number, f: Footprint): Cell {
 export function nextRot(r: Rot): Rot {
   return ((r + 1) % 4) as Rot;
 }
+
+/** How far past a cell boundary (in cells) the pointer must go before the footprint moves. */
+export const STICKY_MARGIN = 0.3;
+
+/**
+ * Like footprintAt, but holds the previous cell on each axis until the pointer is
+ * clearly past the boundary. Stops the ghost flickering between two cells.
+ */
+export function stickyFootprint(prev: Cell | null, gx: number, gz: number, f: Footprint, margin = STICKY_MARGIN): Cell {
+  const raw = footprintAt(gx, gz, f);
+  if (!prev) return raw;
+  const keep = (p: number, size: number, g: number, r: number, max: number) => {
+    const held = clamp(p, 0, max - size);
+    return Math.abs(g - (held + size / 2)) <= 0.5 + margin ? held : r;
+  };
+  return { x: keep(prev.x, f.w, gx, raw.x, BOX_W), z: keep(prev.z, f.d, gz, raw.z, BOX_D) };
+}

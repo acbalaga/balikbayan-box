@@ -74,6 +74,10 @@ export class GameScene {
   private readonly items: InstancedMesh;
   private readonly ghost: Mesh;
   private readonly ghostMat: MeshStandardMaterial;
+  private readonly hover: Mesh;
+  private readonly ghostEdges: LineSegments;
+  private readonly hoverMat: MeshStandardMaterial;
+  private readonly guides: LineSegments;
   private readonly raycaster = new Raycaster();
   private readonly rimPlane = new Plane(new Vector3(0, 1, 0), -BOX_H);
   private instanceIds: number[] = [];
@@ -134,10 +138,34 @@ export class GameScene {
     this.items.setColorAt(0, new Color("#ffffff"));
     this.scene.add(this.items);
 
-    this.ghostMat = new MeshStandardMaterial({ color: "#3cb371", transparent: true, opacity: 0.45, depthWrite: false });
+    this.ghostMat = new MeshStandardMaterial({
+      color: "#3cb371",
+      emissive: "#1f6b3f",
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+    });
     this.ghost = new Mesh(new BoxGeometry(1, 1, 1), this.ghostMat);
+    this.ghostEdges = new LineSegments(new EdgesGeometry(new BoxGeometry(1, 1, 1)), new LineBasicMaterial({ color: "#1f6b3f" }));
+    this.ghost.add(this.ghostEdges);
     this.ghost.visible = false;
     this.scene.add(this.ghost);
+
+    // The held item floats just above the rim, right where the player is aiming.
+    // See-through with a dark outline: clearly "in hand", and the landing spot shows through it.
+    this.hoverMat = new MeshStandardMaterial({ color: "#ffffff", roughness: 0.7, transparent: true, opacity: 0.5, depthWrite: false });
+    this.hover = new Mesh(new BoxGeometry(1, 1, 1), this.hoverMat);
+    this.hover.add(new LineSegments(new EdgesGeometry(new BoxGeometry(1, 1, 1)), new LineBasicMaterial({ color: "#2b1d12" })));
+    this.hover.visible = false;
+    this.scene.add(this.hover);
+
+    // Four corner lines from the floating item down to where it will land.
+    const gg = new BufferGeometry();
+    gg.setAttribute("position", new Float32BufferAttribute(new Float32Array(8 * 3), 3));
+    this.guides = new LineSegments(gg, new LineBasicMaterial({ color: "#2b1d12" }));
+    this.guides.visible = false;
+    this.guides.frustumCulled = false;
+    this.scene.add(this.guides);
 
     this.resize();
   }
@@ -209,6 +237,8 @@ export class GameScene {
       );
       this.items.setMatrixAt(i, m);
       const col = itemColor(run.itemOf(iid)!.itemId);
+      // Higher layers a little lighter, so stack height reads at a glance.
+      col.offsetHSL(0, 0, (p.y / BOX_H) * 0.14 - 0.05);
       if (this.highlight.size > 0) {
         if (this.highlight.has(iid)) col.offsetHSL(0, 0.1, 0.12);
         else col.multiplyScalar(0.55);
@@ -227,16 +257,45 @@ export class GameScene {
     this.highlight = new Set(iids);
   }
 
-  showGhost(dims: Dims, x: number, y: number, z: number, valid: boolean): void {
+  /**
+   * Show the held item floating above the rim at (x, z), a landing ghost at
+   * height y (green fits, red doesn't), and corner guides between them.
+   */
+  showPreview(itemId: string, dims: Dims, x: number, y: number, z: number, valid: boolean): void {
     const c = cellToWorld(x, z, dims);
+    const sx = dims.w * GAP;
+    const sy = dims.h * GAP;
+    const sz = dims.d * GAP;
     this.ghost.position.set(c.x, y + dims.h / 2, c.z);
-    this.ghost.scale.set(dims.w * GAP, dims.h * GAP, dims.d * GAP);
+    this.ghost.scale.set(sx, sy, sz);
     this.ghostMat.color.set(valid ? "#3cb371" : "#d64545");
+    this.ghostMat.emissive.set(valid ? "#1f6b3f" : "#7a1f1f");
+    (this.ghostEdges.material as LineBasicMaterial).color.set(valid ? "#14532d" : "#7a1f1f");
     this.ghost.visible = true;
+
+    const hoverY = BOX_H + 0.4;
+    this.hover.position.set(c.x, hoverY + dims.h / 2, c.z);
+    this.hover.scale.set(sx, sy, sz);
+    this.hoverMat.color.copy(itemColor(itemId));
+    this.hover.visible = true;
+
+    const pos = this.guides.geometry.getAttribute("position") as Float32BufferAttribute;
+    const top = y + dims.h;
+    let k = 0;
+    for (const dx of [-sx / 2, sx / 2]) {
+      for (const dz of [-sz / 2, sz / 2]) {
+        pos.setXYZ(k++, c.x + dx, hoverY, c.z + dz);
+        pos.setXYZ(k++, c.x + dx, Math.min(top, hoverY), c.z + dz);
+      }
+    }
+    pos.needsUpdate = true;
+    this.guides.visible = top < hoverY - 0.05;
   }
 
-  hideGhost(): void {
+  hidePreview(): void {
     this.ghost.visible = false;
+    this.hover.visible = false;
+    this.guides.visible = false;
   }
 
   /** Continuous grid coordinates under a screen point, on the rim plane. */

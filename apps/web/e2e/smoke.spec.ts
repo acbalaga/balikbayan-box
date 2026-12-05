@@ -17,7 +17,7 @@ test("a full run plays, seals, and the shown result matches a server replay", as
 
   await page.getByRole("button", { name: /Free Pack/ }).click();
   await expect(page.getByLabel("Nanay's list")).toBeVisible();
-  await page.getByRole("button", { name: "Sige po, Nay" }).click();
+  await page.getByRole("button", { name: "Start packing" }).click();
   await expect(page.locator(".card")).toHaveCount(3);
 
   // Keyboard play: pick a tray item, move, drop. Many drops fail on purpose (rim); that's fine.
@@ -44,7 +44,7 @@ test("a full run plays, seals, and the shown result matches a server replay", as
 
   const seal = page.locator(".btn-seal");
   await seal.click();
-  await expect(seal).toHaveText("Seal na talaga?");
+  await expect(seal).toHaveText("Tap again to seal");
   await seal.click();
 
   // Overweight is impossible with this few items, so the box is stamped and the result shows.
@@ -61,6 +61,33 @@ test("a full run plays, seals, and the shown result matches a server replay", as
     expect(server.result.title).toBe(shownTitle);
   }
   expect(errors).toEqual([]);
+});
+
+test("drag from the tray drops on the box, release over the tray cancels, and rotate keeps the item centred", async ({ page }) => {
+  await page.goto("/?dev&seed=777");
+  await page.getByRole("button", { name: /Free Pack/ }).click();
+  await page.getByRole("button", { name: "Start packing" }).click();
+  const vp = page.viewportSize()!;
+  const placed = async () => Number((await page.locator(".topbar").innerText()).match(/(\d+)%/)![1]);
+
+  // Cancel: start on a card, wander over the box, come back and release over the tray.
+  let card = (await page.locator(".card").first().boundingBox())!;
+  await page.mouse.move(card.x + 20, card.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(vp.width / 2, vp.height * 0.45, { steps: 6 });
+  await expect(page.locator(".fit")).not.toHaveText("Drag an item into the box");
+  await page.mouse.move(card.x + 20, card.y + 20, { steps: 6 });
+  await page.mouse.up();
+  expect(await placed()).toBe(0);
+
+  // Drop: same drag, released over the box.
+  card = (await page.locator(".card").first().boundingBox())!;
+  await page.mouse.move(card.x + 20, card.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(vp.width / 2, vp.height * 0.45, { steps: 6 });
+  await page.keyboard.press("r"); // rotate mid-drag
+  await page.mouse.up();
+  await expect.poll(placed).toBeGreaterThan(0);
 });
 
 test("without WebGL2 the page shows a note instead of a broken canvas", async ({ page }) => {
