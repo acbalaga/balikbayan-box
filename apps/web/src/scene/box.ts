@@ -28,14 +28,18 @@ const T = 0.14;
 const FLAP = BOX_D / 2;
 /** How far below horizontal the open flaps droop (radians). */
 const DROOP = 0.33;
-const FRONT_OPACITY = 0.3;
+/**
+ * The front wall mostly hides what's inside, as real cardboard does, with a
+ * faint read of the low layers. The landing ghost's outline draws on top of
+ * everything, so aiming low behind this wall still works.
+ */
+const FRONT_OPACITY = 0.8;
 
 export function buildBox(): Group {
   const g = new Group();
   const solid = cardboardMaterial();
   const front = cardboardMaterial({ opacity: FRONT_OPACITY });
   const flapMat = cardboardMaterial({ tear: 1, length: FLAP });
-  const frontFlapMat = cardboardMaterial({ tear: 1, length: FLAP, opacity: FRONT_OPACITY });
 
   const add = (geo: BufferGeometry, mat: MeshStandardMaterial, x: number, y: number, z: number) => {
     const m = new Mesh(geo, mat);
@@ -58,9 +62,12 @@ export function buildBox(): Group {
   add(new BoxGeometry(BOX_W + 2 * T, RIM, T), solid, 0, BOX_H - RIM / 2, BOX_D / 2 + T / 2);
 
   // Flaps, hinged on the outer top edge of each wall and opened outward.
-  // Geometry runs from y = 0 (hinge) to y = FLAP (free, torn edge).
-  const flapGeo = (w: number) => {
-    const geo = new BoxGeometry(w, FLAP, T * 0.8);
+  // Geometry runs from y = 0 (hinge) to y = FLAP (free, torn edge). The width
+  // runs along the hinge: x for the front and back flaps (which rotate about
+  // x), z for the side flaps (which rotate about z). Getting this wrong stands
+  // a side flap up across the middle of the box.
+  const flapGeo = (w: number, along: "x" | "z" = "x") => {
+    const geo = along === "x" ? new BoxGeometry(w, FLAP, T * 0.8) : new BoxGeometry(T * 0.8, FLAP, w);
     geo.translate(0, FLAP / 2, 0);
     return geo;
   };
@@ -68,11 +75,11 @@ export function buildBox(): Group {
   const back = add(flapGeo(BOX_W + 2 * T), flapMat, 0, BOX_H, -BOX_D / 2 - T);
   back.rotation.x = -open;
   // The front flap hangs down outside the see-through wall, so it doesn't hide the top layer.
-  const frontFlap = add(flapGeo(BOX_W + 2 * T), frontFlapMat, 0, BOX_H, BOX_D / 2 + T * 1.6);
+  const frontFlap = add(flapGeo(BOX_W + 2 * T), flapMat, 0, BOX_H, BOX_D / 2 + T * 1.6);
   frontFlap.rotation.x = Math.PI - 0.12;
-  const left = add(flapGeo(BOX_D), flapMat, -BOX_W / 2 - T, BOX_H, 0);
+  const left = add(flapGeo(BOX_D, "z"), flapMat, -BOX_W / 2 - T, BOX_H, 0);
   left.rotation.z = open;
-  const right = add(flapGeo(BOX_D), flapMat, BOX_W / 2 + T, BOX_H, 0);
+  const right = add(flapGeo(BOX_D, "z"), flapMat, BOX_W / 2 + T, BOX_H, 0);
   right.rotation.z = -open;
 
   // Faint cell grid on the bottom: helps aiming without looking like graph paper.
@@ -123,5 +130,7 @@ function addressDecal(): Mesh {
   const decal = new Mesh(new PlaneGeometry(w, (w * canvas.height) / canvas.width), mat);
   decal.position.set(-BOX_W / 2 + w / 2 + 0.35, 1.25, BOX_D / 2 + T + 0.01);
   decal.receiveShadow = true;
+  // Draw after the see-through front wall, or the wall's blend washes the marker out.
+  decal.renderOrder = 1;
   return decal;
 }
