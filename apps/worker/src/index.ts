@@ -23,6 +23,23 @@ export interface Env {
   TURNSTILE_SITEKEY: SecretValue;
 }
 
+/** A database failure, so the catch-all can report which kind without a message. */
+class DbError extends Error {
+  constructor(readonly code: "db_unbound" | "db_schema" | "db") {
+    super(code);
+  }
+}
+
+/** Run a D1 call; turn any failure into a short code (never the driver's message). */
+async function db<T>(env: Env, f: (d: D1Database) => Promise<T>): Promise<T> {
+  if (!env.DB) throw new DbError("db_unbound");
+  try {
+    return await f(env.DB);
+  } catch (e) {
+    throw new DbError(/no such table/i.test(String(e)) ? "db_schema" : "db");
+  }
+}
+
 function isLocal(hostname: string): boolean {
   return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
 }
@@ -54,8 +71,8 @@ async function result(req: Request, env: Env, url: URL, hmac: string, turnstileS
       key: await importKey(hmac),
       now: () => Date.now(),
       verifyTurnstile: (r) => verifyTurnstile(turnstileSecret, r, url.hostname),
-      claimToken: (jti, exp) => claimToken(env.DB, jti, exp),
-      saveResult: (r) => saveResult(env.DB, r),
+      claimToken: (jti, exp) => db(env, (d) => claimToken(d, jti, exp)),
+      saveResult: (r) => db(env, (d) => saveResult(d, r)),
       newId: newResultId,
     },
     text,
@@ -83,7 +100,9 @@ export default {
         return await result(req, env, url, k.key, ts.secret);
       }
       return json(404, { error: "not_found" });
-    } catch {
+    } catch (e) {
+      // db_schema: the tables are missing (D1 migrations not applied to this database).
+      if (e instanceof DbError) return json(500, { error: e.code });
       return json(500, { error: "server" });
     }
   },

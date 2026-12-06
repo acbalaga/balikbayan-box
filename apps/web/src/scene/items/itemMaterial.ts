@@ -204,6 +204,25 @@ if (y > 0.355) {
   luv = bbFit(vec2(th * rr, y * vScale.y), vec2(0.0, -0.17 * vScale.y), 2.0 * rr, 0.24 * vScale.y);
 }
 `,
+  flask: /* glsl */ `
+float y = p.y;
+if (y > 0.29) {
+  // Flip-top cap: a hinge line around it and a thumb notch at the front.
+  col = acc;
+  col *= 1.0 - 0.35 * bbBand(y, 0.405, 0.42);
+  if (p.z > 0.2 && abs(p.x) < 0.08 && y > 0.33 && y < 0.4) col *= 0.75;
+  bbRough = 0.35;
+} else {
+  // Glossy plastic with a wave band low on the body; the name on the front face.
+  float wv = y - 0.05 * sin(p.x * 5.0 + 1.0);
+  col = base;
+  col = mix(col, acc, bbBand(wv, -0.36, -0.2));
+  col = mix(col, vec3(1.0), bbBand(wv, -0.2, -0.175) * 0.7);
+  col = bbFresnel(col, 0.12);
+  bbRough = 0.22;
+  if (p.z > 0.0) luv = bbFit(vec2(p.x * vScale.x, y * vScale.y), vec2(0.0, 0.0), 0.9 * vScale.x, 0.3 * vScale.y);
+}
+`,
   carton: /* glsl */ `
 // Face coordinates: f in 0..1 across the face, with "up" readable from the camera.
 vec3 an = abs(n);

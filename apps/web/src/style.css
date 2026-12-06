@@ -177,6 +177,8 @@ body { touch-action: none; -webkit-user-select: none; user-select: none; overscr
   .leave { grid-row: 3; grid-column: 1 / -1; }
 }
 .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.35rem; margin-top: 0.35rem; }
+/* Quarter-width buttons: a little less side padding, and never spill past the edge. */
+.actions .btn { min-width: 0; padding-inline: 0.4rem; overflow: hidden; text-overflow: ellipsis; }
 
 .dev { position: fixed; left: 0.4rem; top: 45%; z-index: 10; font-size: 0.85rem; }
 .dev-toggle { font: inherit; font-size: 0.8rem; padding: 0.2rem 0.5rem; border-radius: 6px; border: 1px solid var(--ink); background: #fff; opacity: 0.8; }

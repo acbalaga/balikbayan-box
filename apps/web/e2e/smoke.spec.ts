@@ -50,10 +50,12 @@ test("a full run gets a signed seed, plays, seals, and the server verifies the s
   const armed = await page.locator(".btn-seal").evaluate((b: HTMLButtonElement) => {
     b.click();
     const label = b.textContent;
+    // The armed label must fit its quarter of the action row.
+    const fits = b.scrollWidth <= b.clientWidth;
     b.click();
-    return label;
+    return { label, fits };
   });
-  expect(armed).toBe("Tap again to seal");
+  expect(armed).toEqual({ label: "Tap again", fits: true });
 
   // Overweight is impossible with this few items, so the box is stamped and the result shows.
   await expect(page.getByLabel("Result")).toBeVisible({ timeout: 10_000 });

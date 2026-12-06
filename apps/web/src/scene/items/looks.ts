@@ -12,7 +12,7 @@
  */
 import { CATALOG, catalogById } from "@balikbayan/core";
 
-export const FAMILIES = ["can", "jar", "bottle", "carton", "prism", "pouch", "cloth", "drum", "ball", "tin"] as const;
+export const FAMILIES = ["can", "jar", "bottle", "flask", "carton", "prism", "pouch", "cloth", "drum", "ball", "tin"] as const;
 export type Family = (typeof FAMILIES)[number];
 
 /** Pattern ids, read by each family's shader (see itemMaterial.ts). */
@@ -20,6 +20,7 @@ export const P = {
   can: { label: 0, twoTone: 1, roll: 2, printedLid: 3 },
   jar: { filled: 0, empty: 1 },
   bottle: { opaque: 0, clear: 1 },
+  flask: { gloss: 0 },
   carton: { band: 0, sash: 1, split: 2, kraft: 3, window: 4, frame: 5, lid: 6, shell: 8, grill: 9 },
   prism: { foil: 0, soft: 1 },
   pouch: { print: 0, clear: 1, plaid: 2 },
@@ -133,7 +134,8 @@ const DEFS: Record<string, (id: string) => Spec[]> = {
   "bath-soap-6": (id) => [{ family: "carton", box: whole(id), n: [3, 1, 2], inset: 0.02, style: s("#f6f6f2", "#2f7fd0", "#2f7fd0", "LINIS", P.carton.band) }],
   "lotion-2": (id) => [{ family: "bottle", box: whole(id), n: [2, 1, 1], style: s("#f7f4ef", "#3b6fc2", "#2c4f8f", "KUTIS") }],
   vitamins: (id) => [{ family: "bottle", box: whole(id), n: [3, 1, 1], style: s("#f08a24", "#ffffff", "#ffffff", "SIGLA") }],
-  shampoo: (id) => [{ family: "bottle", box: whole(id), style: s("#2f8f4e", "#f4f4ee", "#ffffff", "SINAG") }],
+  // Squeeze bottle: flat oval body (thinner front to back), flip-top cap.
+  shampoo: () => [{ family: "flask", box: [0.12, 0, 0.24, 0.88, 2, 0.76], style: s("#2f8f4e", "#f4f4ee", "#ffffff", "SINAG") }],
   "sardines-4": (id) => [{ family: "tin", box: whole(id), n: [1, 2, 2], inset: 0.03, style: s("#d3262c", "#f6c83c", "#ffffff", "LAMBAT") }],
   "tuna-6": (id) => [{ family: "can", box: whole(id), n: [3, 1, 2], style: s("#1d5fa8", "#f4cf3a", "#ffffff", "LAOT") }],
   "vienna-sausage-6": (id) => [{ family: "can", box: whole(id), n: [3, 1, 2], style: s("#c62a22", "#f3e2b8", "#ffffff", "PIKNIK") }],
