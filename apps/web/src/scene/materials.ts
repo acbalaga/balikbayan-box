@@ -36,7 +36,7 @@ vec3 bbBump(vec3 n, float h) {
 vec3 bbLinear(vec3 srgb) { return pow(srgb, vec3(2.2)); }
 `;
 
-interface Patch {
+export interface Patch {
   key: string;
   /** Uniforms to add; values are read once at compile. */
   uniforms?: Record<string, { value: unknown }>;
@@ -46,17 +46,23 @@ interface Patch {
   color?: string;
   /** Code after roughnessmap_fragment: set roughnessFactor. */
   roughness?: string;
+  /** Code after metalnessmap_fragment: set metalnessFactor. */
+  metal?: string;
   /** Code after normal_fragment_maps: change `normal` (view space). */
   normal?: string;
+  /** Declarations for the vertex shader (attributes, varyings). */
+  vertDecl?: string;
+  /** Code at the end of begin_vertex. */
+  vert?: string;
 }
 
 /** Object-space and world-space position and normal, for every patched material. */
-function patched(params: MeshStandardMaterialParameters, p: Patch): MeshStandardMaterial {
+export function patched(params: MeshStandardMaterialParameters, p: Patch): MeshStandardMaterial {
   const m = new MeshStandardMaterial(params);
   m.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
     Object.assign(shader.uniforms, p.uniforms ?? {});
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vObjPos;\nvarying vec3 vObjNrm;\nvarying vec3 vWorldPos;")
+      .replace("#include <common>", `#include <common>\nvarying vec3 vObjPos;\nvarying vec3 vObjNrm;\nvarying vec3 vWorldPos;\n${p.vertDecl ?? ""}`)
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
@@ -66,12 +72,14 @@ vec4 bbWorld = modelMatrix * vec4(position, 1.0);
 #ifdef USE_INSTANCING
 bbWorld = modelMatrix * instanceMatrix * vec4(position, 1.0);
 #endif
-vWorldPos = bbWorld.xyz;`,
+vWorldPos = bbWorld.xyz;
+${p.vert ?? ""}`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\nvarying vec3 vObjPos;\nvarying vec3 vObjNrm;\nvarying vec3 vWorldPos;\n${NOISE}\n${p.fragDecl ?? ""}`)
       .replace("#include <color_fragment>", `#include <color_fragment>\n${p.color ?? ""}`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>\n${p.roughness ?? ""}`)
+      .replace("#include <metalnessmap_fragment>", `#include <metalnessmap_fragment>\n${p.metal ?? ""}`)
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n${p.normal ?? ""}`);
   };
   m.customProgramCacheKey = () => p.key;

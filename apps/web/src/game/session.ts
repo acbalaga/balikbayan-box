@@ -37,6 +37,8 @@ export class Session {
   private pausedTotal = 0;
   private sealT: number | null = null;
   private result: RunResult | null = null;
+  /** How each placed item was turned, for drawing it (the grid keeps only its size). */
+  private readonly poses = new Map<number, { rot: Rot; tip: boolean }>();
 
   constructor(
     readonly pile: Pile,
@@ -117,6 +119,11 @@ export class Session {
     return this.record({ t: this.elapsed(), op: "remove", id });
   }
 
+  /** The rotation and tip an item was placed with, if it's been placed. */
+  poseOf(iid: number): { rot: Rot; tip: boolean } | undefined {
+    return this.poses.get(iid);
+  }
+
   finish(): RunResult {
     if (!this.result) this.result = this.run.finish();
     return this.result;
@@ -135,6 +142,7 @@ export class Session {
     const r = this.run.apply(e);
     if (r.ok) {
       this.events.push(e);
+      if (e.op === "place") this.poses.set(e.id, { rot: e.rot, tip: e.tip });
       if (sealAt !== undefined) this.sealT = sealAt;
     }
     return r;

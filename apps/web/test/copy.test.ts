@@ -1,14 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG, generatePile } from "@balikbayan/core";
+import { BRANDS } from "./brands.ts";
 import { allStaticCopy, chatMessage, requestLine, shortName, uiCopy } from "../src/copy.ts";
-
-// Real brands and couriers that must never appear (spec brand rule).
-const BRANDS = [
-  "spam", "toblerone", "milo", "nido", "bear brand", "colgate", "safeguard", "nivea", "jergens", "vaseline",
-  "nike", "adidas", "lbc", "forex", "ovaltine", "hershey", "nutella", "jollibee", "skippy", "argentina",
-  "century tuna", "palm", "libby", "del monte", "johnson", "centrum", "pringles", "kirkland", "ferrero",
-  "oster", "kitchenaid", "hanabishi", "dove", "lux", "ponds", "carnation", "folgers", "nescafe", "starbucks",
-];
 
 function corpus(): string[] {
   const lines = [...allStaticCopy(), ...CATALOG.map((c) => c.name)];
