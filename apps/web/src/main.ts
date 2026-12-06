@@ -518,6 +518,8 @@ class App {
         // These failures leave the seed token unused, so the same run can be sent again.
         const transient = v.error === "rate_limited" || v.error === "network" || v.error === "turnstile" || v.error === "server" || v.error.startsWith("http_5");
         setText(status, v.error === "expired" ? UI.expired : transient ? UI.busy : UI.notVerified);
+        // The server's short reason code, so a failed check can be reported in one word.
+        status.append(h("small", { class: "verify-code", text: v.error }));
         retry.hidden = !transient;
       };
       retry.addEventListener("click", () => {

@@ -29,17 +29,18 @@ const FLAP = BOX_D / 2;
 /** How far below horizontal the open flaps droop (radians). */
 const DROOP = 0.33;
 /**
- * The front wall mostly hides what's inside, as real cardboard does, with a
- * faint read of the low layers. The landing ghost's outline draws on top of
- * everything, so aiming low behind this wall still works.
+ * The front wall and front flap are see-through enough to read the low
+ * layers, solid enough to look like cardboard (Fred: 0.3 too thin, 0.8 too
+ * hard to see). The landing ghost's outline draws on top of everything.
  */
-const FRONT_OPACITY = 0.8;
+const FRONT_OPACITY = 0.5;
 
 export function buildBox(): Group {
   const g = new Group();
   const solid = cardboardMaterial();
   const front = cardboardMaterial({ opacity: FRONT_OPACITY });
   const flapMat = cardboardMaterial({ tear: 1, length: FLAP });
+  const frontFlapMat = cardboardMaterial({ tear: 1, length: FLAP, opacity: FRONT_OPACITY });
 
   const add = (geo: BufferGeometry, mat: MeshStandardMaterial, x: number, y: number, z: number) => {
     const m = new Mesh(geo, mat);
@@ -75,7 +76,7 @@ export function buildBox(): Group {
   const back = add(flapGeo(BOX_W + 2 * T), flapMat, 0, BOX_H, -BOX_D / 2 - T);
   back.rotation.x = -open;
   // The front flap hangs down outside the see-through wall, so it doesn't hide the top layer.
-  const frontFlap = add(flapGeo(BOX_W + 2 * T), flapMat, 0, BOX_H, BOX_D / 2 + T * 1.6);
+  const frontFlap = add(flapGeo(BOX_W + 2 * T), frontFlapMat, 0, BOX_H, BOX_D / 2 + T * 1.6);
   frontFlap.rotation.x = Math.PI - 0.12;
   const left = add(flapGeo(BOX_D, "z"), flapMat, -BOX_W / 2 - T, BOX_H, 0);
   left.rotation.z = open;

@@ -102,3 +102,10 @@ Numbers: 29 draw calls in play (limit 100), 681 KB total, 148.4 KB JS gzipped. F
 - **Frame time: 16.7 ms** in play on Fred's mid-range Android, the screen's refresh cap (60 fps). Passes the 30 fps floor with room for milestones 2 and 3.
 - **Cardboard poking into the box (fixed):** the side flaps were built with their width along x and then rotated about z, which stood each one up as a sheet across the middle of the box. They are now built with their width along the hinge (z). A unit test (`apps/web/test/box.test.ts`) checks that no wall, flap or decal reaches into the packing space.
 - **Box not opaque enough (fixed):** front wall opacity 0.3 → 0.8, and the front flap is solid like the others. Low layers now show only faintly, as through thin cardboard. To keep aiming low workable, the landing ghost's outline draws on top of everything. The address decal draws after the wall so the marker stays crisp.
+- **Front wall, second pass (Fred, same day):** 0.8 was too hard to see through. Front wall and front flap now both 0.5. Side flaps fine as fixed.
+
+### Turnstile "Not verified" (2026-12-06, open)
+
+- Live checks from this session: an empty submit gets past the config check (both Turnstile secrets present and not test keys); a real seed token with a valid log and a fake Turnstile response is rejected at Turnstile (`403 turnstile`). So token, schema and timing work in production.
+- A Turnstile failure shows "Couldn't reach the server to verify this run" with Retry; "Not verified" means a later step refused the run (replay or token reuse). Which one Fred saw is not known yet.
+- The result screen now shows the server's short reason code under the status line (no personal data), so the next failed run names its own cause.
