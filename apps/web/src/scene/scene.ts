@@ -1,18 +1,14 @@
 /**
- * Grey-box scene: room floor, open box, items as ONE instanced mesh, and a ghost
- * showing where the held item will land. Stage 4 swaps materials and geometry,
- * keeping the instanced structure and the draw-call budget.
+ * The scene: the sala and its sun (sala.ts), the cardboard box (box.ts), items
+ * as instanced meshes, and a ghost showing where the held item will land.
  */
 import {
-  AmbientLight,
+  ACESFilmicToneMapping,
   BoxGeometry,
   BufferGeometry,
   Color,
-  DirectionalLight,
-  DoubleSide,
   EdgesGeometry,
   Float32BufferAttribute,
-  HemisphereLight,
   InstancedMesh,
   LineBasicMaterial,
   LineSegments,
@@ -22,7 +18,6 @@ import {
   PCFShadowMap,
   PerspectiveCamera,
   Plane,
-  PlaneGeometry,
   Quaternion,
   Raycaster,
   Scene,
@@ -33,6 +28,8 @@ import {
 } from "three";
 import { BOX_D, BOX_H, BOX_W, CATALOG, catalogById, type Dims, type Run, type Tier } from "@balikbayan/core";
 import { cellToWorld, worldToGrid } from "../input/mapping.ts";
+import { buildBox } from "./box.ts";
+import { buildSala, type Sala } from "./sala.ts";
 
 const MAX_ITEMS = 160;
 const GAP = 0.94;
@@ -93,6 +90,7 @@ export class GameScene {
   private highlight = new Set<number>();
   private run: Run | null = null;
   drawCalls = 0;
+  private readonly sala: Sala;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -103,32 +101,11 @@ export class GameScene {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
-    this.scene.background = new Color("#f3e6d3");
+    this.renderer.toneMapping = ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
 
-    // Lights: warm late-afternoon key from the window side.
-    this.scene.add(new HemisphereLight("#fff4e0", "#8a6a4a", 1.1));
-    this.scene.add(new AmbientLight("#ffffff", 0.25));
-    const sun = new DirectionalLight("#ffe2b8", 2.2);
-    sun.position.set(-9, 16, 7);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    const sc = sun.shadow.camera;
-    sc.left = -9;
-    sc.right = 9;
-    sc.top = 9;
-    sc.bottom = -9;
-    sc.near = 1;
-    sc.far = 40;
-    this.scene.add(sun);
-
-    // Room floor.
-    const floor = new Mesh(new PlaneGeometry(60, 60), new MeshStandardMaterial({ color: "#c99f74", roughness: 0.9 }));
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -0.06;
-    floor.receiveShadow = true;
-    this.scene.add(floor);
-
-    this.buildBox();
+    this.sala = buildSala(this.scene);
+    this.scene.add(buildBox());
 
     // Items: one instanced mesh, unit cube scaled per instance.
     this.items = new InstancedMesh(
@@ -148,6 +125,7 @@ export class GameScene {
       transparent: true,
       opacity: 0.55,
       depthWrite: false,
+      toneMapped: false,
     });
     this.ghost = new Mesh(new BoxGeometry(1, 1, 1), this.ghostMat);
     this.ghostEdges = new LineSegments(new EdgesGeometry(new BoxGeometry(1, 1, 1)), new LineBasicMaterial({ color: "#1f6b3f" }));
@@ -157,7 +135,7 @@ export class GameScene {
 
     // The held item floats just above the rim, right where the player is aiming.
     // See-through with a dark outline: clearly "in hand", and the landing spot shows through it.
-    this.hoverMat = new MeshStandardMaterial({ color: "#ffffff", roughness: 0.7, transparent: true, opacity: 0.5, depthWrite: false });
+    this.hoverMat = new MeshStandardMaterial({ color: "#ffffff", roughness: 0.7, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false });
     this.hover = new Mesh(new BoxGeometry(1, 1, 1), this.hoverMat);
     this.hover.add(new LineSegments(new EdgesGeometry(new BoxGeometry(1, 1, 1)), new LineBasicMaterial({ color: "#2b1d12" })));
     this.hover.visible = false;
@@ -172,43 +150,6 @@ export class GameScene {
     this.scene.add(this.guides);
 
     this.resize();
-  }
-
-  private buildBox(): void {
-    const cardboard = new MeshStandardMaterial({ color: "#b8865a", roughness: 0.95 });
-    const bottom = new Mesh(new BoxGeometry(BOX_W + 0.2, 0.06, BOX_D + 0.2), cardboard);
-    bottom.position.y = -0.03;
-    bottom.receiveShadow = true;
-    this.scene.add(bottom);
-
-    // Walls: see-through so the packing stays visible.
-    const wallMat = new MeshStandardMaterial({
-      color: "#b8865a",
-      transparent: true,
-      opacity: 0.18,
-      side: DoubleSide,
-      depthWrite: false,
-    });
-    const walls = new Mesh(new BoxGeometry(BOX_W, BOX_H, BOX_D), wallMat);
-    walls.position.y = BOX_H / 2;
-    this.scene.add(walls);
-
-    const edges = new LineSegments(
-      new EdgesGeometry(new BoxGeometry(BOX_W, BOX_H, BOX_D)),
-      new LineBasicMaterial({ color: "#6b4a2c" }),
-    );
-    edges.position.y = BOX_H / 2;
-    this.scene.add(edges);
-
-    // Floor grid, one line per cell.
-    const pts: number[] = [];
-    const x0 = -BOX_W / 2;
-    const z0 = -BOX_D / 2;
-    for (let x = 0; x <= BOX_W; x++) pts.push(x0 + x, 0.01, z0, x0 + x, 0.01, z0 + BOX_D);
-    for (let z = 0; z <= BOX_D; z++) pts.push(x0, 0.01, z0 + z, x0 + BOX_W, 0.01, z0 + z);
-    const g = new BufferGeometry();
-    g.setAttribute("position", new Float32BufferAttribute(pts, 3));
-    this.scene.add(new LineSegments(g, new LineBasicMaterial({ color: "#8d6440", transparent: true, opacity: 0.5 })));
   }
 
   resize(): void {
