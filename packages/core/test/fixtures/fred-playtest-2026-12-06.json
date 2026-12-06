@@ -1,0 +1,1315 @@
+[
+ {
+  "seed": 3280610981,
+  "events": [
+   {
+    "t": 10647,
+    "op": "place",
+    "id": 0,
+    "x": 4,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 17081,
+    "op": "place",
+    "id": 1,
+    "x": 0,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 22198,
+    "op": "place",
+    "id": 4,
+    "x": 0,
+    "z": 3,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 27200,
+    "op": "place",
+    "id": 2,
+    "x": 5,
+    "z": 2,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 33167,
+    "op": "place",
+    "id": 3,
+    "x": 0,
+    "z": 1,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 47186,
+    "op": "place",
+    "id": 46,
+    "x": 0,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 53803,
+    "op": "place",
+    "id": 7,
+    "x": 4,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 56537,
+    "op": "place",
+    "id": 6,
+    "x": 5,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 60888,
+    "op": "place",
+    "id": 8,
+    "x": 6,
+    "z": 3,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 63055,
+    "op": "place",
+    "id": 9,
+    "x": 2,
+    "z": 1,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 64888,
+    "op": "place",
+    "id": 5,
+    "x": 5,
+    "z": 2,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 66406,
+    "op": "place",
+    "id": 12,
+    "x": 6,
+    "z": 1,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 68506,
+    "op": "place",
+    "id": 10,
+    "x": 4,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 72174,
+    "op": "place",
+    "id": 14,
+    "x": 1,
+    "z": 1,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 74158,
+    "op": "place",
+    "id": 15,
+    "x": 0,
+    "z": 3,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 76808,
+    "op": "place",
+    "id": 13,
+    "x": 0,
+    "z": 3,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 79175,
+    "op": "place",
+    "id": 16,
+    "x": 3,
+    "z": 3,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 89176,
+    "op": "place",
+    "id": 47,
+    "x": 5,
+    "z": 3,
+    "rot": 3,
+    "tip": false
+   },
+   {
+    "t": 106046,
+    "op": "place",
+    "id": 11,
+    "x": 2,
+    "z": 3,
+    "rot": 1,
+    "tip": false
+   },
+   {
+    "t": 115323,
+    "op": "place",
+    "id": 17,
+    "x": 1,
+    "z": 5,
+    "rot": 2,
+    "tip": false
+   },
+   {
+    "t": 121199,
+    "op": "place",
+    "id": 19,
+    "x": 5,
+    "z": 3,
+    "rot": 2,
+    "tip": false
+   },
+   {
+    "t": 123682,
+    "op": "place",
+    "id": 21,
+    "x": 3,
+    "z": 4,
+    "rot": 2,
+    "tip": false
+   },
+   {
+    "t": 128768,
+    "op": "iwan",
+    "id": 20
+   },
+   {
+    "t": 129802,
+    "op": "iwan",
+    "id": 18
+   },
+   {
+    "t": 130369,
+    "op": "iwan",
+    "id": 22
+   },
+   {
+    "t": 131119,
+    "op": "iwan",
+    "id": 48
+   },
+   {
+    "t": 136326,
+    "op": "place",
+    "id": 24,
+    "x": 6,
+    "z": 2,
+    "rot": 2,
+    "tip": false
+   },
+   {
+    "t": 141235,
+    "op": "place",
+    "id": 26,
+    "x": 0,
+    "z": 3,
+    "rot": 2,
+    "tip": false
+   },
+   {
+    "t": 146136,
+    "op": "place",
+    "id": 27,
+    "x": 6,
+    "z": 1,
+    "rot": 2,
+    "tip": false
+   },
+   {
+    "t": 150154,
+    "op": "place",
+    "id": 25,
+    "x": 0,
+    "z": 4,
+    "rot": 2,
+    "tip": false
+   },
+   {
+    "t": 156355,
+    "op": "place",
+    "id": 29,
+    "x": 2,
+    "z": 1,
+    "rot": 2,
+    "tip": false
+   },
+   {
+    "t": 170573,
+    "op": "place",
+    "id": 28,
+    "x": 6,
+    "z": 5,
+    "rot": 2,
+    "tip": false
+   },
+   {
+    "t": 173224,
+    "op": "place",
+    "id": 31,
+    "x": 7,
+    "z": 2,
+    "rot": 2,
+    "tip": false
+   },
+   {
+    "t": 179275,
+    "op": "place",
+    "id": 32,
+    "x": 7,
+    "z": 3,
+    "rot": 3,
+    "tip": false
+   },
+   {
+    "t": 180000,
+    "op": "seal"
+   }
+  ],
+  "result": {
+   "seed": 3280610981,
+   "filledCells": 226,
+   "fillPercent": 58,
+   "grams": 27082,
+   "itemsPacked": 30,
+   "requestsMet": 5,
+   "requestsTotal": 6,
+   "overweightAtSeal": false,
+   "overweight": false,
+   "sealMs": 180000,
+   "secondsUsed": 180,
+   "score": 679,
+   "title": "magtatampo"
+  }
+ },
+ {
+  "seed": 1330958780,
+  "events": [
+   {
+    "t": 13296,
+    "op": "place",
+    "id": 0,
+    "x": 6,
+    "z": 0,
+    "rot": 1,
+    "tip": false
+   },
+   {
+    "t": 25234,
+    "op": "place",
+    "id": 2,
+    "x": 6,
+    "z": 2,
+    "rot": 1,
+    "tip": false
+   },
+   {
+    "t": 28801,
+    "op": "place",
+    "id": 55,
+    "x": 0,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 33068,
+    "op": "place",
+    "id": 1,
+    "x": 2,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 40236,
+    "op": "place",
+    "id": 3,
+    "x": 0,
+    "z": 3,
+    "rot": 0,
+    "tip": true
+   },
+   {
+    "t": 46904,
+    "op": "place",
+    "id": 4,
+    "x": 0,
+    "z": 2,
+    "rot": 0,
+    "tip": true
+   },
+   {
+    "t": 50938,
+    "op": "place",
+    "id": 5,
+    "x": 5,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 54088,
+    "op": "place",
+    "id": 6,
+    "x": 0,
+    "z": 3,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 58939,
+    "op": "place",
+    "id": 7,
+    "x": 4,
+    "z": 3,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 62806,
+    "op": "place",
+    "id": 8,
+    "x": 4,
+    "z": 3,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 66891,
+    "op": "place",
+    "id": 9,
+    "x": 6,
+    "z": 2,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 70757,
+    "op": "place",
+    "id": 56,
+    "x": 0,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 73375,
+    "op": "place",
+    "id": 10,
+    "x": 7,
+    "z": 5,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 80343,
+    "op": "place",
+    "id": 11,
+    "x": 3,
+    "z": 1,
+    "rot": 0,
+    "tip": true
+   },
+   {
+    "t": 86444,
+    "op": "place",
+    "id": 12,
+    "x": 5,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 100897,
+    "op": "place",
+    "id": 13,
+    "x": 1,
+    "z": 2,
+    "rot": 1,
+    "tip": false
+   },
+   {
+    "t": 104596,
+    "op": "place",
+    "id": 57,
+    "x": 5,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 107514,
+    "op": "place",
+    "id": 14,
+    "x": 6,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 111014,
+    "op": "place",
+    "id": 15,
+    "x": 5,
+    "z": 3,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 114382,
+    "op": "place",
+    "id": 16,
+    "x": 4,
+    "z": 4,
+    "rot": 1,
+    "tip": true
+   },
+   {
+    "t": 116798,
+    "op": "place",
+    "id": 17,
+    "x": 6,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 120766,
+    "op": "place",
+    "id": 18,
+    "x": 5,
+    "z": 3,
+    "rot": 0,
+    "tip": true
+   },
+   {
+    "t": 123483,
+    "op": "place",
+    "id": 19,
+    "x": 3,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 125817,
+    "op": "place",
+    "id": 20,
+    "x": 1,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 127468,
+    "op": "place",
+    "id": 21,
+    "x": 0,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 133352,
+    "op": "place",
+    "id": 22,
+    "x": 0,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 136169,
+    "op": "place",
+    "id": 23,
+    "x": 0,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 141036,
+    "op": "place",
+    "id": 24,
+    "x": 3,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 146070,
+    "op": "place",
+    "id": 25,
+    "x": 5,
+    "z": 2,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 153638,
+    "op": "place",
+    "id": 26,
+    "x": 0,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 160472,
+    "op": "place",
+    "id": 27,
+    "x": 0,
+    "z": 2,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 166507,
+    "op": "place",
+    "id": 29,
+    "x": 6,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 173875,
+    "op": "place",
+    "id": 30,
+    "x": 4,
+    "z": 3,
+    "rot": 1,
+    "tip": false
+   },
+   {
+    "t": 178543,
+    "op": "place",
+    "id": 31,
+    "x": 4,
+    "z": 2,
+    "rot": 1,
+    "tip": false
+   },
+   {
+    "t": 180000,
+    "op": "seal"
+   }
+  ],
+  "result": {
+   "seed": 1330958780,
+   "filledCells": 274,
+   "fillPercent": 71,
+   "grams": 29437,
+   "itemsPacked": 34,
+   "requestsMet": 5,
+   "requestsTotal": 6,
+   "overweightAtSeal": false,
+   "overweight": false,
+   "sealMs": 180000,
+   "secondsUsed": 180,
+   "score": 753,
+   "title": "magtatampo"
+  }
+ },
+ {
+  "seed": 2965104765,
+  "events": [
+   {
+    "t": 4281,
+    "op": "place",
+    "id": 0,
+    "x": 0,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 7714,
+    "op": "place",
+    "id": 1,
+    "x": 2,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 15416,
+    "op": "place",
+    "id": 2,
+    "x": 0,
+    "z": 4,
+    "rot": 2,
+    "tip": false
+   },
+   {
+    "t": 18433,
+    "op": "place",
+    "id": 3,
+    "x": 7,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 24684,
+    "op": "place",
+    "id": 4,
+    "x": 7,
+    "z": 1,
+    "rot": 1,
+    "tip": true
+   },
+   {
+    "t": 29735,
+    "op": "place",
+    "id": 5,
+    "x": 7,
+    "z": 3,
+    "rot": 1,
+    "tip": false
+   },
+   {
+    "t": 32451,
+    "op": "place",
+    "id": 6,
+    "x": 2,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 35069,
+    "op": "place",
+    "id": 7,
+    "x": 7,
+    "z": 5,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 38771,
+    "op": "place",
+    "id": 8,
+    "x": 0,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 43522,
+    "op": "place",
+    "id": 9,
+    "x": 0,
+    "z": 1,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 46155,
+    "op": "place",
+    "id": 10,
+    "x": 5,
+    "z": 5,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 49455,
+    "op": "place",
+    "id": 51,
+    "x": 3,
+    "z": 1,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 56473,
+    "op": "place",
+    "id": 11,
+    "x": 6,
+    "z": 1,
+    "rot": 1,
+    "tip": true
+   },
+   {
+    "t": 62957,
+    "op": "place",
+    "id": 12,
+    "x": 7,
+    "z": 1,
+    "rot": 1,
+    "tip": false
+   },
+   {
+    "t": 67574,
+    "op": "place",
+    "id": 13,
+    "x": 0,
+    "z": 5,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 71367,
+    "op": "place",
+    "id": 14,
+    "x": 5,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 74251,
+    "op": "place",
+    "id": 15,
+    "x": 0,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 78952,
+    "op": "place",
+    "id": 16,
+    "x": 0,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 83786,
+    "op": "place",
+    "id": 52,
+    "x": 0,
+    "z": 1,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 90771,
+    "op": "place",
+    "id": 19,
+    "x": 2,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 96654,
+    "op": "place",
+    "id": 18,
+    "x": 7,
+    "z": 4,
+    "rot": 1,
+    "tip": false
+   },
+   {
+    "t": 101422,
+    "op": "place",
+    "id": 20,
+    "x": 7,
+    "z": 1,
+    "rot": 1,
+    "tip": false
+   },
+   {
+    "t": 108507,
+    "op": "place",
+    "id": 21,
+    "x": 7,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 113408,
+    "op": "place",
+    "id": 17,
+    "x": 0,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 117558,
+    "op": "place",
+    "id": 22,
+    "x": 3,
+    "z": 2,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 120442,
+    "op": "place",
+    "id": 23,
+    "x": 6,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 124759,
+    "op": "place",
+    "id": 24,
+    "x": 0,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 127111,
+    "op": "place",
+    "id": 25,
+    "x": 2,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 140661,
+    "op": "place",
+    "id": 26,
+    "x": 6,
+    "z": 1,
+    "rot": 1,
+    "tip": false
+   },
+   {
+    "t": 143362,
+    "op": "place",
+    "id": 27,
+    "x": 6,
+    "z": 5,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 153531,
+    "op": "place",
+    "id": 28,
+    "x": 3,
+    "z": 0,
+    "rot": 1,
+    "tip": false
+   },
+   {
+    "t": 156231,
+    "op": "place",
+    "id": 53,
+    "x": 4,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 160682,
+    "op": "place",
+    "id": 29,
+    "x": 7,
+    "z": 0,
+    "rot": 1,
+    "tip": false
+   },
+   {
+    "t": 164732,
+    "op": "place",
+    "id": 30,
+    "x": 6,
+    "z": 0,
+    "rot": 1,
+    "tip": false
+   },
+   {
+    "t": 168249,
+    "op": "place",
+    "id": 31,
+    "x": 0,
+    "z": 2,
+    "rot": 1,
+    "tip": false
+   },
+   {
+    "t": 170117,
+    "op": "place",
+    "id": 32,
+    "x": 3,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 177501,
+    "op": "place",
+    "id": 34,
+    "x": 7,
+    "z": 4,
+    "rot": 1,
+    "tip": false
+   },
+   {
+    "t": 180000,
+    "op": "seal"
+   }
+  ],
+  "result": {
+   "seed": 2965104765,
+   "filledCells": 264,
+   "fillPercent": 68,
+   "grams": 33221,
+   "itemsPacked": 37,
+   "requestsMet": 4,
+   "requestsTotal": 5,
+   "overweightAtSeal": false,
+   "overweight": false,
+   "sealMs": 180000,
+   "secondsUsed": 180,
+   "score": 749,
+   "title": "magtatampo"
+  }
+ },
+ {
+  "seed": 1123596156,
+  "events": [
+   {
+    "t": 34806,
+    "op": "iwan",
+    "id": 0
+   },
+   {
+    "t": 60092,
+    "op": "place",
+    "id": 1,
+    "x": 6,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 63674,
+    "op": "place",
+    "id": 36,
+    "x": 6,
+    "z": 1,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 66324,
+    "op": "place",
+    "id": 2,
+    "x": 3,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 69108,
+    "op": "place",
+    "id": 3,
+    "x": 0,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 71858,
+    "op": "place",
+    "id": 4,
+    "x": 0,
+    "z": 1,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 76126,
+    "op": "place",
+    "id": 5,
+    "x": 0,
+    "z": 3,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 78228,
+    "op": "place",
+    "id": 6,
+    "x": 3,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 83510,
+    "op": "place",
+    "id": 7,
+    "x": 0,
+    "z": 2,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 88079,
+    "op": "place",
+    "id": 8,
+    "x": 3,
+    "z": 1,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 96313,
+    "op": "place",
+    "id": 37,
+    "x": 0,
+    "z": 3,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 105882,
+    "op": "place",
+    "id": 9,
+    "x": 7,
+    "z": 3,
+    "rot": 1,
+    "tip": true
+   },
+   {
+    "t": 111949,
+    "op": "place",
+    "id": 10,
+    "x": 0,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 113268,
+    "op": "place",
+    "id": 11,
+    "x": 0,
+    "z": 1,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 116267,
+    "op": "place",
+    "id": 12,
+    "x": 5,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 116700,
+    "op": "place",
+    "id": 13,
+    "x": 5,
+    "z": 1,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 119017,
+    "op": "place",
+    "id": 14,
+    "x": 6,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 122050,
+    "op": "place",
+    "id": 38,
+    "x": 3,
+    "z": 3,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 123585,
+    "op": "place",
+    "id": 15,
+    "x": 0,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 126251,
+    "op": "place",
+    "id": 16,
+    "x": 3,
+    "z": 1,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 126868,
+    "op": "place",
+    "id": 17,
+    "x": 2,
+    "z": 0,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 133252,
+    "op": "iwan",
+    "id": 18
+   },
+   {
+    "t": 136674,
+    "op": "place",
+    "id": 19,
+    "x": 0,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 139437,
+    "op": "place",
+    "id": 20,
+    "x": 0,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 141554,
+    "op": "place",
+    "id": 21,
+    "x": 2,
+    "z": 3,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 143454,
+    "op": "place",
+    "id": 22,
+    "x": 6,
+    "z": 4,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 145284,
+    "op": "place",
+    "id": 23,
+    "x": 6,
+    "z": 1,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 148402,
+    "op": "place",
+    "id": 24,
+    "x": 5,
+    "z": 1,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 150936,
+    "op": "iwan",
+    "id": 39
+   },
+   {
+    "t": 152068,
+    "op": "iwan",
+    "id": 25
+   },
+   {
+    "t": 152618,
+    "op": "iwan",
+    "id": 26
+   },
+   {
+    "t": 152968,
+    "op": "iwan",
+    "id": 27
+   },
+   {
+    "t": 155853,
+    "op": "place",
+    "id": 28,
+    "x": 6,
+    "z": 1,
+    "rot": 0,
+    "tip": false
+   },
+   {
+    "t": 160670,
+    "op": "iwan",
+    "id": 29
+   },
+   {
+    "t": 166689,
+    "op": "iwan",
+    "id": 30
+   },
+   {
+    "t": 170738,
+    "op": "iwan",
+    "id": 31
+   },
+   {
+    "t": 178840,
+    "op": "seal"
+   }
+  ],
+  "result": {
+   "seed": 1123596156,
+   "filledCells": 264,
+   "fillPercent": 68,
+   "grams": 27422,
+   "itemsPacked": 27,
+   "requestsMet": 3,
+   "requestsTotal": 4,
+   "overweightAtSeal": false,
+   "overweight": false,
+   "sealMs": 178840,
+   "secondsUsed": 179,
+   "score": 705,
+   "title": "magtatampo"
+  }
+ }
+]

@@ -155,3 +155,19 @@ Self-critique fixes found while testing:
 - First zoom cap (2.6×) filled a phone screen with floor and no walls; capped at 1.7× with a partial lean.
 
 Still open: tuning from exported logs, browser test for the overweight unpack.
+
+## Playtest round 3 (Fred, exported logs, 2026-12-06)
+
+Fred: "So far it's okay." Three exports, 4 unique runs, saved to `packages/core/test/fixtures/fred-playtest-2026-12-06.json`. All 4 replay through `replay()` to exactly the stored result.
+
+| Seed | Placed | Left | Sealed at | Fill | Weight | Requests | Score | Title |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 3280610981 | 30 | 4 | 3:00 (timer) | 58% | 27.1 kg | 5/6 | 679 | May magtatampo |
+| 1330958780 | 34 | 0 | 3:00 (timer) | 71% | 29.4 kg | 5/6 | 753 | May magtatampo |
+| 2965104765 | 37 | 0 | 3:00 (timer) | 68% | 33.2 kg | 4/5 | 749 | May magtatampo |
+| 1123596156 | 27 | 9 | 2:59 | 68% | 27.4 kg | 3/4 | 705 | May magtatampo |
+
+What the numbers say:
+- **Time is the binding limit, not space or weight.** Every run ended at the timer with 12 to 21 items never reached (one run cleared the pile by leaving 9). Fill topped out at 71%.
+- **The weigh-in never bit.** Heaviest box was 33.2 kg against 40 kg, so "Sobra po, Ma'am" and the unpack never happened. At about 105 g per cell, a box only goes over 40 kg near full fill, which nobody reaches in 3:00.
+- **Every run got the same title.** One request always slipped, and "May magtatampo" outranks the fill titles, so "Kulang pa daw" (the intended default ending) never showed.
