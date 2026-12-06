@@ -83,6 +83,16 @@ export const UI = {
   fill: "Fill",
   over: "over",
   requests: "Requests",
+  loading: "Getting your box ready...",
+  serverDown: "Can't reach the server. Check your connection and try again.",
+  retry: "Try again",
+  back: "Back",
+  verifying: "Checking your box with the server...",
+  verified: "Verified by the server",
+  practice: "Practice run, not submitted",
+  notVerified: "Not verified. This run won't count.",
+  expired: "Not verified. This box was open for more than 15 minutes.",
+  busy: "Couldn't reach the server to verify this run.",
 } as const;
 
 export function titleText(key: TitleKey): string {

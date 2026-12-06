@@ -11,15 +11,15 @@ import {
   type Rot,
 } from "@balikbayan/core";
 import { chatMessage, COUNTER, UI } from "./copy.ts";
-import { randomSeed, todaysDailySeed } from "./game/seeds.ts";
+import { fetchTicket, submitRun, type Mode, type SubmitResult, type Ticket } from "./game/api.ts";
 import { Session, type ExportedLog } from "./game/session.ts";
 import { isTap, pinchZoom, stepZoom, type Point } from "./input/gestures.ts";
 import { footprintAt, nextRot, nudge, stickyFootprint, type Cell } from "./input/mapping.ts";
 import { GameScene, webgl2Available } from "./scene/scene.ts";
 import { DevPanel, saveLog } from "./ui/dev.ts";
-import { h } from "./ui/dom.ts";
+import { h, setText } from "./ui/dom.ts";
 import { Hud } from "./ui/hud.ts";
-import { noteScreen, noWebglScreen, resultScreen, startScreen } from "./ui/screens.ts";
+import { loadingScreen, noteScreen, noWebglScreen, resultScreen, serverDownScreen, startScreen } from "./ui/screens.ts";
 
 const params = new URLSearchParams(location.search);
 const DEV = params.has("dev");
@@ -56,6 +56,8 @@ class App {
   private dragFromTray = false;
   private dragPointer: number | null = null;
   private stampTimer = 0;
+  /** The signed seed for this run; null for a dev practice seed (not submitted). */
+  private ticket: Ticket | null = null;
 
   start(): void {
     if (!webgl2Available()) {
@@ -84,7 +86,7 @@ class App {
 
     if (DEV) {
       this.dev = new DevPanel({
-        startWithSeed: (seed) => this.showNote(seed),
+        startWithSeed: (seed) => this.showNote(seed, null),
         togglePause: () => {
           if (!this.session) return false;
           if (this.session.paused) this.session.resume();
@@ -105,17 +107,35 @@ class App {
     this.scene?.hidePreview();
     this.ui.replaceChildren(
       startScreen(
-        () => this.showNote(todaysDailySeed()),
+        () => void this.requestTicket("daily"),
         () => {
           const forced = DEV ? Number(params.get("seed")) : NaN;
-          this.showNote(Number.isInteger(forced) && params.get("seed") !== null ? forced : randomSeed());
+          if (Number.isInteger(forced) && params.get("seed") !== null) this.showNote(forced, null);
+          else void this.requestTicket("free");
         },
       ),
     );
   }
 
-  private showNote(seed: number): void {
+  /** Every real run starts with a signed seed from the server. */
+  private async requestTicket(mode: Mode): Promise<void> {
+    this.ui.replaceChildren(loadingScreen());
+    try {
+      const ticket = await fetchTicket(mode);
+      this.showNote(ticket.seed, ticket);
+    } catch {
+      this.ui.replaceChildren(
+        serverDownScreen(
+          () => void this.requestTicket(mode),
+          () => this.showStart(),
+        ),
+      );
+    }
+  }
+
+  private showNote(seed: number, ticket: Ticket | null): void {
     const pile = generatePile(seed);
+    this.ticket = ticket;
     this.dev?.setPile(seed);
     this.session = null;
     this.ui.replaceChildren(noteScreen(pile, () => this.beginRun(seed)));
@@ -467,14 +487,47 @@ class App {
     this.scene!.sync(s.run, performance.now());
     const under = log.result.grams <= LIMIT_GRAMS;
     if (under) this.hud!.showBanner(COUNTER.under);
+    const ticket = this.ticket;
+    this.ticket = null;
+    // Submit while the stamp banner shows; the server's numbers replace the local ones.
+    const submitOnce = (): Promise<SubmitResult> | null => (ticket ? submitRun(ticket, log.events) : null);
+    const first = submitOnce();
     this.stampTimer = window.setTimeout(() => {
       this.stampTimer = 0;
       this.session = null;
       this.hud = null;
-      const extra = DEV
-        ? h("p", { class: "dev-note", text: `seed ${log.seed} · ${log.events.length} events saved to the dev log` })
-        : null;
-      this.ui.replaceChildren(resultScreen(log.result, () => this.showStart(), extra));
+      const status = h("p", { class: "verify", attrs: { "aria-live": "polite", "data-state": first ? "pending" : "practice" }, text: first ? UI.verifying : UI.practice });
+      const retry = h("button", { class: "btn", text: UI.retry, attrs: { hidden: "" } });
+      const devNote = DEV ? h("p", { class: "dev-note", text: `seed ${log.seed} · ${log.events.length} events saved to the dev log` }) : null;
+      const show = (r: typeof log.result) => {
+        this.ui.replaceChildren(resultScreen(r, () => this.showStart(), h("div", {}, status, retry, devNote)));
+      };
+      const settle = (v: SubmitResult) => {
+        if (v.ok) {
+          if (JSON.stringify(v.result) !== JSON.stringify(log.result)) {
+            if (DEV) console.warn("server result differs from local replay", v.result, log.result);
+            show(v.result);
+          }
+          status.dataset.state = "ok";
+          status.dataset.resultId = v.id;
+          setText(status, UI.verified);
+          return;
+        }
+        status.dataset.state = "fail";
+        status.dataset.error = v.error;
+        // These failures leave the seed token unused, so the same run can be sent again.
+        const transient = v.error === "rate_limited" || v.error === "network" || v.error === "turnstile" || v.error === "server" || v.error.startsWith("http_5");
+        setText(status, v.error === "expired" ? UI.expired : transient ? UI.busy : UI.notVerified);
+        retry.hidden = !transient;
+      };
+      retry.addEventListener("click", () => {
+        retry.hidden = true;
+        status.dataset.state = "pending";
+        setText(status, UI.verifying);
+        void submitOnce()?.then(settle);
+      });
+      show(log.result);
+      void first?.then(settle);
     }, under ? 1400 : 800);
   }
 }

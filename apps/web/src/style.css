@@ -190,3 +190,8 @@ body { touch-action: none; -webkit-user-select: none; user-select: none; overscr
   #game.shake { animation: none; }
   .bubble { transition: none; }
 }
+.verify { font-size: 1rem; margin: 0 0 0.75rem; }
+.verify[data-state="ok"] { color: #1f6b3a; font-weight: 700; }
+.verify[data-state="fail"] { color: #9a2a1d; }
+.turnstile-host { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 50; }
+.error-text { margin: 0 0 1rem; }

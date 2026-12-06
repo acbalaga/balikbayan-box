@@ -1,6 +1,6 @@
 # Stage 3 plan: server and security
 
-Status: **draft, waiting for Fred's OK**
+Status: **built and tested locally; waiting on Fred's Cloudflare setup before merge** (plan approved by Fred on 2026-12-06)
 
 ## Goal
 
@@ -92,6 +92,54 @@ Nothing new in the client bundle. Turnstile's script loads from Cloudflare at se
 - **Token expiry vs a slow player**: 15 minutes covers the note, 3:00 packing, 20 s unpack and the weigh-in with a wide margin. A player who leaves the tab on Nanay's note for 15 minutes gets "this box expired, start again".
 - **Workers Builds and migrations**: if the deploy command runs migrations first, a bad migration blocks deploys rather than breaking prod. That's the right failure.
 
-## Open decisions for Fred
+## Decisions with Fred (2026-12-06)
 
-See the questions sent with this plan: tuning before or after Stage 3, and the rate limiting approach.
+| Question | Decision |
+| --- | --- |
+| Tune from the round 3 logs first? | No. Proceed with Stage 3, tune later with more logs (findings are in `stage-2.md`, round 3) |
+| Rate limiting | Workers rate limit binding now (10 per minute per IP, per location); a zone WAF rule at Stage 5 when box.acbalaga.dev is attached |
+
+## What was built
+
+- **Worker** (`apps/worker/src/`): `index.ts` router and cron, `token.ts`, `schema.ts`, `submit.ts` (the pipeline, dependencies injected), `store.ts` (D1), `turnstile.ts`, `headers.ts`, `body.ts` (16 KB capped reader), `util.ts` (result ids, Manila date).
+- **wrangler.jsonc**: script added to the same Worker; `run_worker_first: ["/api/*"]`; D1 binding by name (created on first deploy); rate limit binding; daily cron at 03:17 Manila.
+- **D1 migration** `0001_init.sql`: `tokens` and `results`, nothing personal.
+- **Client**: Daily Box and Free Pack fetch a signed seed first ("Getting your box ready...", or "Can't reach the server" with Try again). The result screen submits during the stamp banner and shows "Verified by the server", "Not verified" or, for `?dev&seed=` practice seeds, "Practice run, not submitted". If the server's numbers differ, the server's are shown.
+- **CSP** on static assets and API responses allows `https://challenges.cloudflare.com` for `script-src` and `frame-src` only.
+- **Deploy**: root `npm run deploy` deploys, then applies D1 migrations (migrations must stay additive; see README).
+
+## Tests
+
+- Worker unit tests (32): token round trip and every tamper (changed seed, other key, flipped signature, expired, issued in the future, wrong shape, junk); submit pipeline with all 4 of Fred's playtest runs scoring exactly like `replay()`, the token's seed winning, reused, forged, expired, too fast, tampered logs and failed Turnstile (neither burns the token), 14 malformed bodies; router with a fake env (headers, 400/404/405, rate limit 429, 413, 415, test secret refused off localhost, short HMAC key refused); body reader cap; Manila date and today's Daily seed.
+- Browser (Playwright through `wrangler dev` with local D1): the full-run smoke test now goes through `/api/seed` and `/api/result` and checks the result is verified with a 10-character id; `attacks.spec.ts` runs the spec's scripted attacks (forged token, unsigned token, reused token, three tampered logs, seed or score smuggled in the body, oversized, wrong content type, bad JSON), the rate limit (11th submit from one address refused, another address unaffected) and the API headers.
+- Spec acceptance test checked: **"A tampered placement log, a forged token and a reused token are each rejected."**
+- Budget: 674 KB total (limit 1.5 MB), 145.6 KB JS gzipped (limit 250 KB). `npm audit`: 0 vulnerabilities.
+
+## Changes from the plan
+
+- **Turnstile test keys are answered locally.** This sandbox (and possibly CI) cannot reach Cloudflare, so when the Worker holds Cloudflare's published always-pass or always-fail test secret, it returns that answer without calling siteverify, and the client skips loading the widget for the test site key. This opens no hole: Cloudflare answers the same for those keys. The Worker refuses the test secrets on any host other than localhost, so a forgotten production secret fails closed.
+- **Siteverify also checks hostname and action** (`submit`), not only `success`.
+- **Seeds work without Turnstile.** `/api/seed` needs only the HMAC key, so the game stays playable while the Turnstile widget is set up; submits return "Not verified" until it is.
+- **Retry on transient failures.** Rate limited, network, Turnstile or server errors leave the token unused, so the result screen offers Try again.
+- **valibot pinned to 1.5.0**, not the latest 1.6.0, which was two days old (supply-chain caution). Zero dependencies.
+- **D1 created on first deploy** by name (Wrangler's automatic provisioning), so there is no database id to paste. Deploy runs before migrations, which is why migrations must be additive.
+- **Browser tests set `CF-Connecting-IP`** so each attack test has its own rate limit key. `wrangler dev` passes that header through; Cloudflare's edge sets it itself, so production clients cannot choose it.
+- The Manila date moved from the client to the Worker (it decides "today" now); dead client seed code removed.
+
+## Cloudflare checklist for Fred (before merging this PR)
+
+Order matters: step 1 must be done before merge, or the live game shows "Can't reach the server".
+
+1. **HMAC key** (Workers & Pages → `balikbayan-box` → Settings → Variables and Secrets → Add, type **Secret**):
+   - Name `TOKEN_HMAC_KEY`, value from `openssl rand -base64 48` (any 48 random bytes; keep no copy).
+2. **Turnstile widget** (Turnstile → Add widget): name "Balikbayan Box", hostname = the Worker's workers.dev host (for example `balikbayan-box.<your-subdomain>.workers.dev`), widget mode **Invisible**. Then add two more Secrets on the Worker:
+   - `TURNSTILE_SITEKEY` = the widget's site key (public, but kept as a secret so deploys don't overwrite it)
+   - `TURNSTILE_SECRET` = the widget's secret key
+3. **Workers Builds** (Settings → Builds): build command `npm run build`, deploy command `npm run deploy`. If the first deploy fails creating the D1 database (build token without D1 permission), create a D1 database named `balikbayan-box` in the dashboard and re-run the build; Wrangler finds it by name.
+4. **After the deploy**, play one Free Pack run on your phone and check the result says "Verified by the server". If it says "Not verified", the Turnstile hostname in step 2 is the usual cause.
+
+## Still open
+
+- Real Turnstile widget only runs on the deployed Worker (tests use the test keys). Step 4 above is the check.
+- Zone WAF rate limit rule and HSTS preload: Stage 5, with box.acbalaga.dev.
+- Tuning from the round 3 findings, with more logs.

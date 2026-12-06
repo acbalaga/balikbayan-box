@@ -1,12 +1,28 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  // Stage 2: static assets only. Stage 3 adds the API script to this same Worker.
   "name": "balikbayan-box",
+  "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "../web/dist",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    // Assets are served first; only the API reaches the script.
+    "run_worker_first": ["/api/*"]
   },
+  // No database_id: the first `wrangler deploy` creates the database by name
+  // and later deploys reuse it. Paste the id here afterwards if you like.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "balikbayan-box", "migrations_dir": "migrations" }
+  ],
+  // Spec: 10 submits per minute per IP. Counted per Cloudflare location;
+  // a zone WAF rule adds a global cap once box.acbalaga.dev is attached (Stage 5).
+  "ratelimits": [
+    { "name": "SUBMIT_LIMIT", "namespace_id": "4040", "simple": { "limit": 10, "period": 60 } }
+  ],
+  // Daily cleanup at 03:17 Manila: expired tokens, results past 180 days.
+  "triggers": { "crons": ["17 19 * * *"] },
+  // TOKEN_HMAC_KEY, TURNSTILE_SECRET and TURNSTILE_SITEKEY are Workers Secrets
+  // (dashboard or `wrangler secret put`). Locally they come from .dev.vars.
   "workers_dev": true,
   "preview_urls": true,
   "observability": { "enabled": false }

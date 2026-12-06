@@ -1,0 +1,6 @@
+# Local dev only. Copy to .dev.vars (gitignored). Never put real secrets here.
+# Cloudflare's published Turnstile test keys: always pass. The Worker refuses
+# them on any host other than localhost, so they cannot leak into production.
+TOKEN_HMAC_KEY=local-dev-only-key-not-a-secret-0123456789
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+TURNSTILE_SITEKEY=1x00000000000000000000AA
