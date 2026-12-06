@@ -44,6 +44,20 @@ export function resultScreen(r: RunResult, onAgain: () => void, extra: HTMLEleme
   );
 }
 
+export function loadingScreen(): HTMLElement {
+  return h("section", { class: "panel", attrs: { "aria-live": "polite" } }, h("p", { text: UI.loading }));
+}
+
+export function serverDownScreen(onRetry: () => void, onBack: () => void): HTMLElement {
+  return h(
+    "section",
+    { class: "panel", attrs: { role: "alert" } },
+    h("p", { class: "error-text", text: UI.serverDown }),
+    h("button", { class: "btn btn-big btn-primary", text: UI.retry, on: { click: onRetry } }),
+    h("button", { class: "btn btn-big", text: UI.back, on: { click: onBack } }),
+  );
+}
+
 export function noWebglScreen(): HTMLElement {
   return h("section", { class: "panel" }, h("h1", { text: "Balikbayan Box" }), h("p", { text: UI.noWebgl }));
 }

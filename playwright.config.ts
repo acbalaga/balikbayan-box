@@ -12,9 +12,16 @@ export default defineConfig({
     { name: "phone", use: { ...devices["Pixel 7"] } },
     { name: "desktop", use: { viewport: { width: 1280, height: 800 } } },
   ],
-  // Serve the built client through wrangler, so the real _headers (CSP) apply.
+  // Serve the built client and the API through wrangler with local D1, so the
+  // real _headers (CSP), routes and database apply. Turnstile uses Cloudflare's
+  // test keys from .dev.vars.example (the Worker refuses them off localhost).
   webServer: {
-    command: `npm run build && npx wrangler dev -c apps/worker/wrangler.jsonc --port ${PORT} --ip 127.0.0.1`,
+    command: [
+      "npm run build",
+      "(test -f apps/worker/.dev.vars || cp apps/worker/.dev.vars.example apps/worker/.dev.vars)",
+      "npx wrangler d1 migrations apply DB --local -c apps/worker/wrangler.jsonc",
+      `npx wrangler dev -c apps/worker/wrangler.jsonc --port ${PORT} --ip 127.0.0.1`,
+    ].join(" && "),
     url: `http://127.0.0.1:${PORT}/`,
     timeout: 120_000,
     reuseExistingServer: !process.env.CI,

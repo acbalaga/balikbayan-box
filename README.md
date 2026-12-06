@@ -21,9 +21,15 @@ npm run typecheck
 npm run sim       # pile stats across 10,000 seeds
 npm run build     # client to apps/web/dist
 npm run budget    # size budget from the spec
-npm run serve     # built client through wrangler, with the real headers
-npm run e2e       # browser smoke test
-npm run dev --workspace @balikbayan/web   # Vite dev server
+npm run serve     # built client + API through wrangler, local D1, real headers
+npm run e2e       # browser smoke test and scripted attacks
+npm run dev --workspace @balikbayan/web   # Vite dev server (no API: use serve to play a full run)
 ```
 
-Add `?dev` to the URL for the playtest panel (and `&seed=123` to force a Free Pack seed).
+Add `?dev` to the URL for the playtest panel (and `&seed=123` to force a practice seed, which is never submitted).
+
+`npm run serve` copies `apps/worker/.dev.vars.example` to `.dev.vars` on first run. It holds a dummy HMAC key and Cloudflare's published Turnstile test keys, which the Worker refuses on any host but localhost.
+
+## Deploy
+
+Workers Builds deploys `main` with `npm run deploy` (deploy, then apply D1 migrations). Because the new code goes live a few seconds before a migration runs, migrations must be additive: add tables and columns, never drop or rename in the same release.

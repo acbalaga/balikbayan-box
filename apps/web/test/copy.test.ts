@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG, generatePile } from "@balikbayan/core";
 import { allStaticCopy, chatMessage, requestLine, shortName, uiCopy } from "../src/copy.ts";
-import { manilaDate } from "../src/game/seeds.ts";
 
 // Real brands and couriers that must never appear (spec brand rule).
 const BRANDS = [
@@ -49,12 +48,5 @@ describe("plain-English UI", () => {
   const TAGALOG = /\b(na|po|ng|naman|daw|lang|iwan|ikot|tagilid|hulog|sige|isa|pa|talaga|sobra|tapos)\b/i;
   it("buttons and labels have no Tagalog", () => {
     for (const l of uiCopy()) expect(l, l).not.toMatch(TAGALOG);
-  });
-});
-
-describe("manilaDate", () => {
-  it("uses Manila time (UTC+8)", () => {
-    expect(manilaDate(new Date("2026-12-05T15:59:00Z"))).toBe("2026-12-05");
-    expect(manilaDate(new Date("2026-12-05T16:00:00Z"))).toBe("2026-12-06");
   });
 });

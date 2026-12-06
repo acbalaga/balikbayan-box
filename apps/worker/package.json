@@ -4,7 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "test": "vitest run --dir test",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.dev.json"
+  },
+  "dependencies": {
+    "@balikbayan/core": "0.1.0",
+    "valibot": "1.5.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261129.1"
   }
 }

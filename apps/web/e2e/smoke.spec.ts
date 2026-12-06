@@ -10,9 +10,9 @@ function collectErrors(page: Page): string[] {
   return errors;
 }
 
-test("a full run plays, seals, and the shown result matches a server replay", async ({ page }) => {
+test("a full run gets a signed seed, plays, seals, and the server verifies the same result", async ({ page }) => {
   const errors = collectErrors(page);
-  const res = await page.goto("/?dev&seed=12345");
+  const res = await page.goto("/?dev");
   expect(res?.headers()["content-security-policy"]).toContain("default-src 'self'");
 
   await page.getByRole("button", { name: /Free Pack/ }).click();
@@ -49,11 +49,12 @@ test("a full run plays, seals, and the shown result matches a server replay", as
 
   // Overweight is impossible with this few items, so the box is stamped and the result shows.
   await expect(page.getByLabel("Result")).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator(".verify")).toHaveAttribute("data-state", "ok", { timeout: 15_000 });
+  await expect(page.locator(".verify")).toHaveAttribute("data-result-id", /^[A-Za-z0-9]{10}$/);
   const shownScore = Number(await page.locator(".result-score .score").textContent());
   const shownTitle = await page.locator(".result-title").getAttribute("data-title");
 
   const log = (await page.evaluate(() => (window as unknown as { __bbLastLog: unknown }).__bbLastLog)) as { seed: number; events: LogEvent[] };
-  expect(log.seed).toBe(12345);
   const server = replay(log.seed, log.events);
   expect(server.ok).toBe(true);
   if (server.ok) {
