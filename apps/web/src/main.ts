@@ -66,6 +66,8 @@ class App {
       return;
     }
     this.scene = new GameScene(this.canvas, reducedMotion);
+    // Compile the item shaders now, while the start screen and Nanay's note are up.
+    void this.scene.warmUp().catch(() => undefined);
     window.addEventListener("resize", () => this.scene?.resize());
     document.addEventListener("visibilitychange", () => {
       if (!this.session) return;
@@ -164,7 +166,7 @@ class App {
     });
     this.ui.replaceChildren(this.hud.root);
     this.scene!.setHighlight([]);
-    this.scene!.sync(session.run, performance.now());
+    this.scene!.sync(session.run, performance.now(), (iid) => session.poseOf(iid));
   }
 
   // ---- selection and moves -------------------------------------------------
@@ -255,7 +257,7 @@ class App {
       this.canvas.classList.add("shake");
       return;
     }
-    this.scene!.sync(this.session!.run, performance.now());
+    this.scene!.sync(this.session!.run, performance.now(), (iid) => this.session?.poseOf(iid));
     this.ensureSelection();
     this.recentre();
   }
@@ -442,7 +444,7 @@ class App {
       if (wasPacking && s.run.phase !== "packing") this.onSealed(s);
       if (s.run.phase === "unpacking") {
         scene.setHighlight(s.run.box.placedIds().filter((id) => s.run.box.canRemove(id)));
-        scene.sync(s.run, now);
+        scene.sync(s.run, now, (iid) => s.poseOf(iid));
       }
       if (t.finished && !this.stampTimer) this.onFinished(s);
 
@@ -484,7 +486,7 @@ class App {
     window.__bbLastLog = log;
     if (DEV) saveLog(log);
     this.scene!.setHighlight([]);
-    this.scene!.sync(s.run, performance.now());
+    this.scene!.sync(s.run, performance.now(), (iid) => s.poseOf(iid));
     const under = log.result.grams <= LIMIT_GRAMS;
     if (under) this.hud!.showBanner(COUNTER.under);
     const ticket = this.ticket;

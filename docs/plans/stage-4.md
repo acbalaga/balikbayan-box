@@ -109,3 +109,22 @@ Numbers: 29 draw calls in play (limit 100), 681 KB total, 148.4 KB JS gzipped. F
 - Live checks from this session: an empty submit gets past the config check (both Turnstile secrets present and not test keys); a real seed token with a valid log and a fake Turnstile response is rejected at Turnstile (`403 turnstile`). So token, schema and timing work in production.
 - A Turnstile failure shows "Couldn't reach the server to verify this run" with Retry; "Not verified" means a later step refused the run (replay or token reuse). Which one Fred saw is not known yet.
 - The result screen now shows the server's short reason code under the status line (no personal data), so the next failed run names its own cause.
+
+## Milestone 2: items (built)
+
+**Fred's direction (2026-12-06):** "use familiar brand colors but change their names." Read as: colour pairings a Filipino shopper knows from the grocery shelf (blue and yellow luncheon meat, red corned beef, green chocolate drink tin, gold triangle bar with red ends), with invented names on the labels and plain band and block layouts. No real names, logos or copied package designs, so the CLAUDE.md brand rule still holds. The tray cards keep their generic names ("Corned beef, 3-pack").
+
+- **Looks** (`scene/items/looks.ts`): every catalog item is a few parts, each a shape family filling a sub-box of the item's grid block. Multi-packs are several parts (three cans in a 3-pack, 24 rolls of toilet paper), appliances are built from a few (stand mixer: base, column, head, steel bowl). Unit tests check every part stays inside its block and round shapes get square footprints.
+- **10 shape families** (`scene/items/geometry.ts`), built from code in a unit cube: can, jar, bottle, carton, triangle bar, pouch, folded cloth, appliance drum, ball, flat tin. The plan said about 12; shoes and bags ended up as boxed cartons, and rolls are a can pattern, so 10 covers the catalog.
+- **One instanced mesh per family** (`scene/items/instanced.ts`): 10 meshes whatever the pile, so draw calls stay flat (35 to 37 in play with several families; worst case about 29 + 2 × 10). A unit test pins the mesh count.
+- **Materials** (`scene/items/itemMaterial.ts`): one patched standard material per family; per-instance colour, accent, ink, pattern, label slot and tint. Patterns per pixel: label bands, printed lids, tinplate rims, glass with fake Fresnel, clear plastic, crimped foil, woven plaid (the barangay bag), towel stripes, denim, florals, quilting, a window box with a toy robot, a framed family snapshot, basketball seams, a plush lechon with eyes, ears and an apple.
+- **Invented label names** (`scene/items/labels.ts`): 40 names drawn once into a 1024 × 1024 canvas atlas in the display font (ALMUSAL, PULANG BAKA, GISING, TIBAY, HOTKEYK, KAPE TAYO, TAKBO, MANTEKILYA, AMOY ABROAD, BIRIT, ...). Lettering is fitted to each part's real size so it never stretches. The brand test now covers these names, with the shelf brands whose colours the looks borrow added to its list.
+- **Pose:** items draw with the rotation and tip the player chose (the session records them; the grid keeps only sizes). Tipping lays an item on its back, label up. A unit test checks every legal pose puts every part inside the placed block.
+- **Drop squash:** items fall in and squash briefly about their base on landing (off with reduced motion).
+- **Shader warm-up:** all family shaders compile with `compileAsync` at startup, while the start screen and Nanay's note are up.
+- **Contact shadows:** not built. The sun's shadow map already grounds items in the light, and the soft contact cue in the shade is the AO pass in milestone 3.
+- **Dev gallery** (`apps/web/gallery.html`, `npm run dev --workspace @balikbayan/web`, then `/gallery.html`): every item laid out on the sala floor for review. Filters: `?tier=staple`, `?tip`, `?rot=1`, `?only=kettle,basketball`. Not part of the build.
+
+Bugs found on the way: labels smeared into lines because the label slot arrived as an interpolated float (fixed by rounding before splitting into row and column); high metalness read as black without reflections (metals capped near 0.6).
+
+Numbers: 35 to 37 draw calls in play (limit 100), 167.9 KB JS gzipped (was 148.4; most of the increase is three's extrude and shape code for tins and triangle bars, the first thing to trim if the budget gets tight). Frame time is Fred's phone check.

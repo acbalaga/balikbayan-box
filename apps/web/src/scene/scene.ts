@@ -1,6 +1,6 @@
 /**
  * The scene: the sala and its sun (sala.ts), the cardboard box (box.ts), items
- * as instanced meshes, and a ghost showing where the held item will land.
+ * as one instanced mesh per shape family (items/), and a ghost showing where the held item will land.
  */
 import {
   ACESFilmicToneMapping,
@@ -9,16 +9,13 @@ import {
   Color,
   EdgesGeometry,
   Float32BufferAttribute,
-  InstancedMesh,
   LineBasicMaterial,
   LineSegments,
-  Matrix4,
   Mesh,
   MeshStandardMaterial,
   PCFShadowMap,
   PerspectiveCamera,
   Plane,
-  Quaternion,
   Raycaster,
   Scene,
   SRGBColorSpace,
@@ -26,12 +23,14 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
-import { BOX_D, BOX_H, BOX_W, CATALOG, catalogById, type Dims, type Run, type Tier } from "@balikbayan/core";
+import { BOX_D, BOX_H, BOX_W, type Dims, type Run, type Tier } from "@balikbayan/core";
 import { cellToWorld, worldToGrid } from "../input/mapping.ts";
 import { buildBox } from "./box.ts";
 import { buildSala, type Sala } from "./sala.ts";
+import { ItemLayer, type PoseOf } from "./items/instanced.ts";
+import { markAtlas } from "./items/labels.ts";
+import { lookOf } from "./items/looks.ts";
 
-const MAX_ITEMS = 160;
 const GAP = 0.94;
 
 export const TIER_COLORS: Readonly<Record<Tier, string>> = {
@@ -41,15 +40,6 @@ export const TIER_COLORS: Readonly<Record<Tier, string>> = {
   wildcard: "#9b6ddf",
 };
 
-/** Per-item colour: tier hue, lightness nudged by catalog position so neighbours differ. */
-function itemColor(itemId: string): Color {
-  const item = catalogById(itemId);
-  const k = CATALOG.indexOf(item);
-  const c = new Color(TIER_COLORS[item.tier]);
-  c.offsetHSL(0, 0, ((k * 37) % 9) / 60 - 0.07);
-  return c;
-}
-
 export function webgl2Available(): boolean {
   try {
     return document.createElement("canvas").getContext("webgl2") !== null;
@@ -58,17 +48,11 @@ export function webgl2Available(): boolean {
   }
 }
 
-interface DropAnim {
-  iid: number;
-  start: number;
-  from: number;
-}
-
 export class GameScene {
   readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(40, 1, 0.1, 200);
-  private readonly items: InstancedMesh;
+  private readonly items: ItemLayer;
   private readonly ghost: Mesh;
   private readonly ghostMat: MeshStandardMaterial;
   private readonly hover: Mesh;
@@ -77,9 +61,6 @@ export class GameScene {
   private readonly guides: LineSegments;
   private readonly raycaster = new Raycaster();
   private readonly rimPlane = new Plane(new Vector3(0, 1, 0), -BOX_H);
-  private instanceIds: number[] = [];
-  private known = new Set<number>();
-  private drops: DropAnim[] = [];
   private camY = 3;
   private insetTop = 0;
   private zoom = 1;
@@ -107,17 +88,9 @@ export class GameScene {
     this.sala = buildSala(this.scene);
     this.scene.add(buildBox());
 
-    // Items: one instanced mesh, unit cube scaled per instance.
-    this.items = new InstancedMesh(
-      new BoxGeometry(1, 1, 1),
-      new MeshStandardMaterial({ color: "#ffffff", roughness: 0.75 }),
-      MAX_ITEMS,
-    );
-    this.items.count = 0;
-    this.items.castShadow = true;
-    this.items.receiveShadow = true;
-    this.items.setColorAt(0, new Color("#ffffff"));
-    this.scene.add(this.items);
+    // Items: one instanced mesh per shape family (items/instanced.ts).
+    this.items = new ItemLayer(markAtlas(), reducedMotion);
+    this.scene.add(this.items.group);
 
     this.ghostMat = new MeshStandardMaterial({
       color: "#3cb371",
@@ -166,41 +139,28 @@ export class GameScene {
     this.camera.updateProjectionMatrix();
   }
 
-  /** Mirror the run's box into the instanced mesh. New items get a short drop. */
-  sync(run: Run, now: number): void {
+  /**
+   * Mirror the run's box into the item meshes. New items get a short drop.
+   * `poseOf` gives each item's rotation and tip, so tipped items lie down.
+   */
+  sync(run: Run, now: number, poseOf: PoseOf = () => undefined): void {
     this.run = run;
-    const ids = run.box.placedIds();
-    const m = new Matrix4();
-    const q = new Quaternion();
-    this.instanceIds = ids;
-    const seen = new Set<number>();
-    ids.forEach((iid, i) => {
-      seen.add(iid);
-      const p = run.box.placementOf(iid)!;
-      if (!this.known.has(iid) && !this.reducedMotion) {
-        this.drops.push({ iid, start: now, from: BOX_H + 1.5 - p.y });
-      }
-      const c = cellToWorld(p.x, p.z, p.dims);
-      m.compose(
-        new Vector3(c.x, p.y + p.dims.h / 2, c.z),
-        q,
-        new Vector3(p.dims.w * GAP, p.dims.h * GAP, p.dims.d * GAP),
-      );
-      this.items.setMatrixAt(i, m);
-      const col = itemColor(run.itemOf(iid)!.itemId);
-      // Higher layers a little lighter, so stack height reads at a glance.
-      col.offsetHSL(0, 0, (p.y / BOX_H) * 0.14 - 0.05);
-      if (this.highlight.size > 0) {
-        if (this.highlight.has(iid)) col.offsetHSL(0, 0.1, 0.12);
-        else col.multiplyScalar(0.55);
-      }
-      this.items.setColorAt(i, col);
-    });
-    this.known = seen;
-    this.items.count = ids.length;
-    this.items.instanceMatrix.needsUpdate = true;
-    if (this.items.instanceColor) this.items.instanceColor.needsUpdate = true;
-    this.items.computeBoundingSphere();
+    this.items.sync(run, now, poseOf, this.highlight);
+  }
+
+  /**
+   * Compile every item family's shader in the background (Nanay's note is up
+   * meanwhile), so the first drop of each kind doesn't hitch.
+   */
+  async warmUp(): Promise<void> {
+    const meshes = this.items.meshes();
+    const was = meshes.map((m) => m.visible);
+    meshes.forEach((m) => (m.visible = true));
+    try {
+      await this.renderer.compileAsync(this.scene, this.camera);
+    } finally {
+      meshes.forEach((m, i) => (m.visible = was[i]!));
+    }
   }
 
   /** Highlight these instance ids (removable items during the unpack); empty to clear. */
@@ -227,7 +187,7 @@ export class GameScene {
     const hoverY = BOX_H + 0.4;
     this.hover.position.set(c.x, hoverY + dims.h / 2, c.z);
     this.hover.scale.set(sx, sy, sz);
-    this.hoverMat.color.copy(itemColor(itemId));
+    this.hoverMat.color.set(lookOf(itemId).base);
     this.hover.visible = true;
 
     const pos = this.guides.geometry.getAttribute("position") as Float32BufferAttribute;
@@ -260,9 +220,7 @@ export class GameScene {
   /** Instance id of the item under a screen point, if any. */
   pickItem(clientX: number, clientY: number): number | null {
     this.setRay(clientX, clientY);
-    const hits = this.raycaster.intersectObject(this.items, false);
-    const id = hits[0]?.instanceId;
-    return id === undefined ? null : (this.instanceIds[id] ?? null);
+    return this.items.pick(this.raycaster);
   }
 
   private setRay(clientX: number, clientY: number): void {
@@ -324,27 +282,7 @@ export class GameScene {
   render(now: number): void {
     this.frameCamera();
 
-    // Drop animation: move the newest items down from above the rim.
-    if (this.drops.length > 0) {
-      const m = new Matrix4();
-      const pos = new Vector3();
-      const q = new Quaternion();
-      const scl = new Vector3();
-      this.drops = this.drops.filter((d) => {
-        const i = this.instanceIds.indexOf(d.iid);
-        if (i < 0) return false;
-        const k = Math.min(1, (now - d.start) / 220);
-        const p = this.run!.box.placementOf(d.iid)!;
-        const c = cellToWorld(p.x, p.z, p.dims);
-        const off = d.from * (1 - k * k);
-        pos.set(c.x, p.y + p.dims.h / 2 + off, c.z);
-        scl.set(p.dims.w * GAP, p.dims.h * GAP, p.dims.d * GAP);
-        m.compose(pos, q, scl);
-        this.items.setMatrixAt(i, m);
-        this.items.instanceMatrix.needsUpdate = true;
-        return k < 1;
-      });
-    }
+    this.items.animate(now);
 
     this.renderer.render(this.scene, this.camera);
     this.drawCalls = this.renderer.info.render.calls;

@@ -43,10 +43,17 @@ test("a full run gets a signed seed, plays, seals, and the server verifies the s
     return m! * 60 + s! <= 158;
   }, undefined, { timeout: 60_000 });
 
-  const seal = page.locator(".btn-seal");
-  await seal.click();
-  await expect(seal).toHaveText("Tap again to seal");
-  await seal.click();
+  // Sealing takes two taps within 3 s. In CI, software-rendered frames block
+  // the page for most of a second each and every Playwright action waits on
+  // them, so separate clicks can land outside the window and only re-arm the
+  // button. Both taps go in one call; the armed label must show in between.
+  const armed = await page.locator(".btn-seal").evaluate((b: HTMLButtonElement) => {
+    b.click();
+    const label = b.textContent;
+    b.click();
+    return label;
+  });
+  expect(armed).toBe("Tap again to seal");
 
   // Overweight is impossible with this few items, so the box is stamped and the result shows.
   await expect(page.getByLabel("Result")).toBeVisible({ timeout: 10_000 });
@@ -56,6 +63,8 @@ test("a full run gets a signed seed, plays, seals, and the server verifies the s
   const shownTitle = await page.locator(".result-title").getAttribute("data-title");
 
   const log = (await page.evaluate(() => (window as unknown as { __bbLastLog: unknown }).__bbLastLog)) as { seed: number; events: LogEvent[] };
+  // The seal ended the run, not the clock running out.
+  expect(log.events.some((e) => e.op === "seal")).toBe(true);
   const server = replay(log.seed, log.events);
   expect(server.ok).toBe(true);
   if (server.ok) {
