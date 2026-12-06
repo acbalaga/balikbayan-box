@@ -85,3 +85,14 @@ None new. three's addons are imported file by file only where they save real wor
 | Item mesh detail | About 12 shape families with per-item colour and fictional label variants |
 | Look reference | The spec's description; Fred reviews screenshots and the phone build at each milestone |
 | Review cadence | Phone check per milestone (4 milestones), frame rate read before moving on |
+
+## Milestone 1: light and box (built)
+
+- **Sala** (`scene/sala.ts`): varnished plank floor and plaster wall with baseboard, both procedural (`scene/materials.ts`). Warm hemisphere light for the room's shade.
+- **Sun through a jalousie:** a distant spotlight with no falloff (near-parallel rays, and the cone keeps light off the rest of the room). The window frame and 7 slats are one instanced mesh on a layer only the sun's shadow camera renders, so they are never drawn but cut the light into stripes that land correctly on the floor, the box and every item.
+- **Sun direction changed from the plan's "behind the box":** from behind, the back wall shaded the whole inside and the stripes fell on the floor in front. The sun now comes from the camera side, a little left, about 58° up. Only the see-through front wall (which casts no shadow) stands between it and the packing.
+- **Box** (`scene/box.ts`): corrugated cardboard shader (fibre noise, blotches, faint flute ridges as a bump, pale cut edge on the rim, darker torn edge on the flaps). Back and side walls solid; front wall see-through below a solid rim strip so the low layers stay visible; four flaps open outward, the front one hanging down so it doesn't hide the top layer. "FOR: NANAY / Brgy. San Roque" in the note's handwriting font, drawn once to a canvas.
+- **Tone mapping:** ACES filmic. The landing ghost and held item are not tone mapped, so green, red and the item colour stay crisp.
+- Items are still plain blocks (milestone 2).
+
+Numbers: 29 draw calls in play (limit 100), 681 KB total, 148.4 KB JS gzipped. Frame time can't be judged here (software rendering); Fred's phone reading is the check for this milestone.
