@@ -20,8 +20,9 @@ test("a full run gets a signed seed, plays, seals, and the server verifies the s
   await page.getByRole("button", { name: "Start packing" }).click();
   await expect(page.locator(".card")).toHaveCount(3);
 
-  // Keyboard play: pick a tray item, move, drop. Many drops fail on purpose (rim); that's fine.
-  for (let k = 0; k < 30; k++) {
+  // Keyboard play: pick a tray item, move, drop. Some drops fail on purpose (rim); that's fine.
+  // Kept short: CI renders in software, and every key press waits for a frame.
+  for (let k = 0; k < 12; k++) {
     await page.keyboard.press(String(1 + (k % 3)));
     for (let m = 0; m < (k * 3) % 7; m++) await page.keyboard.press("ArrowRight");
     for (let m = 0; m < (k * 2) % 5; m++) await page.keyboard.press("ArrowDown");

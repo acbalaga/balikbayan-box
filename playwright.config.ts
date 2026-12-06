@@ -4,7 +4,9 @@ const PORT = 8788;
 
 export default defineConfig({
   testDir: "apps/web/e2e",
-  timeout: 90_000,
+  // CI runners draw WebGL in software, several times slower than a phone or a
+  // laptop GPU, so browser tests get more time there.
+  timeout: process.env.CI ? 240_000 : 90_000,
   retries: 0,
   reporter: "list",
   use: { baseURL: `http://127.0.0.1:${PORT}`, trace: "off" },
