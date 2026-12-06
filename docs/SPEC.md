@@ -55,7 +55,7 @@ The look is a warm, photographic-feeling Filipino sala made almost entirely from
 
 **Motion:** items drop with a short squash on landing; the box flexes slightly as weight goes in; the camera eases around the box as layers rise so the player always sees the top layer.
 
-**Brand rule:** no real brand names, logos or packaging designs. Items read as "luncheon meat", "corned beef", "triangle chocolate" through shape and colour alone, with fictional labels. The courier is fictional too.
+**Brand rule:** no real brand names, logos or packaging designs. Items read as "luncheon meat", "corned beef", "triangle chocolate" through shape and colour alone, with fictional labels. The courier is fictional too. Label names are playful nods: a hint at the product or a Filipino in-joke (BAKA NAMAN, SEWING KIT?), never a real brand respelled or with letters swapped.
 
 **Performance budget**
 
@@ -205,6 +205,7 @@ Five stages. Each ends with something playable or deployable.
 2. **Playable grey box.** Three.js scene with plain boxes for items, drag, rotate, drop, timer, scale. Tune pile size and weight bands by playing it.
 3. **Server and security.** Worker routes, signed seed tokens, replay verification, D1 tables, Turnstile, rate limits, headers. Deployed to a preview URL.
 4. **The look.** Shaders, sala lighting, procedural item meshes, post-processing, seal and weigh-in animations, low-power mode.
+4b. **Overseas locations.** The box is packed where the OFW works, not in the Philippine sala: Middle East, Europe, Japan and US to start, each its own room and window view. Each run's location comes from its seed (random per Free Pack; the Daily Box seed fixes it for everyone that day), so the server replays it with no change to the token. The pile keeps the shared pasalubong core and adds about 8 local items per location, roughly a third of the pile; requests can name local items. Needs its own stage plan.
 5. **Sharing and launch.** On-device result card, OG image route, result page, privacy page, security audit, then production deploy to box.acbalaga.dev.
 
 ## Acceptance tests
@@ -228,3 +229,5 @@ Five stages. Each ends with something playable or deployable.
 | Launch | When it's ready, with no seasonal deadline |
 | Link from the 5-Minute Pantry | Decide once both exist |
 | Deploys | Workers Builds (Cloudflare's Git integration) deploys `main` from Stage 2 on; GitHub Actions runs tests and audit only. Decided Dec 5, 2026 |
+| Label names | Playful nods to the product or a Filipino joke, never a misspelled real brand (letter swaps read as the brand and invite takedowns). Decided Dec 6, 2026 |
+| Setting | Packed overseas, in the OFW's place: Middle East, Europe, Japan, US to start, picked at random per run from the seed. Shared core items plus about a third local items. Built as Stage 4b, after Stage 4 and before sharing and launch. Decided Dec 6, 2026 |
