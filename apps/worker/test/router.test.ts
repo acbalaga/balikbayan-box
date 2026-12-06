@@ -85,15 +85,27 @@ describe("router", () => {
 
   it("refuses Turnstile test secrets anywhere but localhost", async () => {
     const { e } = env();
-    expect((await call(e, "/api/result", post("{}"), "balikbayan-box.example.workers.dev")).status).toBe(503);
+    const r = await call(e, "/api/result", post("{}"), "balikbayan-box.example.workers.dev");
+    expect(r.status).toBe(503);
+    expect(await r.json()).toEqual({ error: "not_configured", problem: "turnstile_test_key" });
     // Seeds still work, so the game stays playable while Turnstile is set up.
     expect((await call(e, "/api/seed?mode=daily", undefined, "balikbayan-box.example.workers.dev")).status).toBe(200);
   });
 
-  it("refuses to run without a proper HMAC key", async () => {
+  it("refuses to run without a proper HMAC key, and says which check failed", async () => {
     const { e } = env({ TOKEN_HMAC_KEY: "short" });
-    expect((await call(e, "/api/seed?mode=daily")).status).toBe(503);
+    const r = await call(e, "/api/seed?mode=daily");
+    expect(r.status).toBe(503);
+    expect(await r.json()).toEqual({ error: "not_configured", problem: "hmac_too_short" });
     expect((await call(e, "/api/result", post("{}"))).status).toBe(503);
+    const missing = await call(env({ TOKEN_HMAC_KEY: undefined }).e, "/api/seed?mode=daily");
+    expect(await missing.json()).toEqual({ error: "not_configured", problem: "hmac_missing" });
+  });
+
+  it("works with keys from a Secrets Store binding", async () => {
+    const { e } = env({ TOKEN_HMAC_KEY: { get: async () => "local-dev-only-key-not-a-secret-0123456789" } });
+    const r = await call(e, "/api/seed?mode=free");
+    expect(r.status).toBe(200);
   });
 
   it("round-trips a real run: seed, play log, verified result stored", async () => {

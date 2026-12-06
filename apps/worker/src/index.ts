@@ -11,42 +11,34 @@ import { ModeSchema } from "./schema.ts";
 import { claimToken, purgeExpired, saveResult } from "./store.ts";
 import { submit } from "./submit.ts";
 import { importKey, newJti, randomBytes, signToken, TOKEN_TTL_MS, type Mode } from "./token.ts";
-import { isTestSecret, verifyTurnstile } from "./turnstile.ts";
+import { verifyTurnstile } from "./turnstile.ts";
+import { hmacKey, readSecret, turnstileConfig, type SecretValue } from "./config.ts";
 
 export interface Env {
   DB: D1Database;
   SUBMIT_LIMIT: RateLimit;
-  TOKEN_HMAC_KEY: string;
-  TURNSTILE_SECRET: string;
-  TURNSTILE_SITEKEY: string;
+  /** Plain-text secret or a Secrets Store binding; see config.ts. */
+  TOKEN_HMAC_KEY: SecretValue;
+  TURNSTILE_SECRET: SecretValue;
+  TURNSTILE_SITEKEY: SecretValue;
 }
 
 function isLocal(hostname: string): boolean {
   return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
 }
 
-/** Seeds need only the HMAC key, so the game stays playable while Turnstile is being set up. */
-function canIssue(env: Env): boolean {
-  return typeof env.TOKEN_HMAC_KEY === "string" && env.TOKEN_HMAC_KEY.length >= 32;
-}
-
-function canVerify(env: Env, url: URL): boolean {
-  if (!canIssue(env) || !env.TURNSTILE_SECRET || !env.TURNSTILE_SITEKEY) return false;
-  // Test secrets always pass; refuse them anywhere but a local dev server.
-  return !(isTestSecret(env.TURNSTILE_SECRET) && !isLocal(url.hostname));
-}
-
-async function seed(env: Env, url: URL): Promise<Response> {
+async function seed(env: Env, url: URL, hmac: string): Promise<Response> {
   const mode = v.safeParse(ModeSchema, url.searchParams.get("mode"));
   if (!mode.success) return json(400, { error: "bad_request" });
   const now = Date.now();
   const m: Mode = mode.output;
   const s = m === "daily" ? dailySeed(manilaDate(now)) : new Uint32Array(randomBytes(4).buffer)[0]!;
-  const token = await signToken(await importKey(env.TOKEN_HMAC_KEY), { v: 1, jti: newJti(), seed: s, mode: m, iat: now });
-  return json(200, { token, seed: s, mode: m, expiresAt: now + TOKEN_TTL_MS, sitekey: env.TURNSTILE_SITEKEY ?? "" });
+  const token = await signToken(await importKey(hmac), { v: 1, jti: newJti(), seed: s, mode: m, iat: now });
+  const sitekey = await readSecret(env.TURNSTILE_SITEKEY);
+  return json(200, { token, seed: s, mode: m, expiresAt: now + TOKEN_TTL_MS, sitekey: typeof sitekey === "string" && sitekey !== "unreadable" ? sitekey : "" });
 }
 
-async function result(req: Request, env: Env, url: URL): Promise<Response> {
+async function result(req: Request, env: Env, url: URL, hmac: string, turnstileSecret: string): Promise<Response> {
   const ip = req.headers.get("CF-Connecting-IP") ?? "local";
   // The IP is the rate limiter's key only. It is never stored or logged.
   const { success } = await env.SUBMIT_LIMIT.limit({ key: ip });
@@ -59,9 +51,9 @@ async function result(req: Request, env: Env, url: URL): Promise<Response> {
 
   const out = await submit(
     {
-      key: await importKey(env.TOKEN_HMAC_KEY),
+      key: await importKey(hmac),
       now: () => Date.now(),
-      verifyTurnstile: (r) => verifyTurnstile(env.TURNSTILE_SECRET, r, url.hostname),
+      verifyTurnstile: (r) => verifyTurnstile(turnstileSecret, r, url.hostname),
       claimToken: (jti, exp) => claimToken(env.DB, jti, exp),
       saveResult: (r) => saveResult(env.DB, r),
       newId: newResultId,
@@ -78,12 +70,17 @@ export default {
       if (url.pathname === "/api/seed" || url.pathname === "/api/result") {
         if (url.pathname === "/api/seed") {
           if (req.method !== "GET") return json(405, { error: "method" }, { Allow: "GET" });
-          if (!canIssue(env)) return json(503, { error: "not_configured" });
-          return await seed(env, url);
+          // Seeds need only the HMAC key, so the game stays playable while Turnstile is set up.
+          const k = await hmacKey(env.TOKEN_HMAC_KEY);
+          if (!k.ok) return json(503, { error: "not_configured", problem: k.problem });
+          return await seed(env, url, k.key);
         }
         if (req.method !== "POST") return json(405, { error: "method" }, { Allow: "POST" });
-        if (!canVerify(env, url)) return json(503, { error: "not_configured" });
-        return await result(req, env, url);
+        const k = await hmacKey(env.TOKEN_HMAC_KEY);
+        if (!k.ok) return json(503, { error: "not_configured", problem: k.problem });
+        const ts = await turnstileConfig(env.TURNSTILE_SECRET, env.TURNSTILE_SITEKEY, isLocal(url.hostname));
+        if (!ts.ok) return json(503, { error: "not_configured", problem: ts.problem });
+        return await result(req, env, url, k.key, ts.secret);
       }
       return json(404, { error: "not_found" });
     } catch {
