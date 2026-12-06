@@ -1,6 +1,6 @@
 # Stage 4 plan: the look
 
-Status: **draft, waiting for Fred's OK**
+Status: **approved by Fred on 2026-12-06; milestone 1 in progress**
 
 ## Goal
 
@@ -78,6 +78,10 @@ None new. three's addons are imported file by file only where they save real wor
 - **JS budget.** 145.6 KB gzipped now, limit 250 KB. Post-processing written in-house to avoid pulling in large addon chains. Measured at every milestone.
 - **"No real brands"** gets harder once items look real. Labels are abstract shapes and invented marks; the copy test's brand list also runs against any text drawn into textures.
 
-## Open decisions for Fred
+## Decisions with Fred (2026-12-06)
 
-See the questions sent with this plan.
+| Question | Decision |
+| --- | --- |
+| Item mesh detail | About 12 shape families with per-item colour and fictional label variants |
+| Look reference | The spec's description; Fred reviews screenshots and the phone build at each milestone |
+| Review cadence | Phone check per milestone (4 milestones), frame rate read before moving on |
