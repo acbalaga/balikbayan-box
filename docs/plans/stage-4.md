@@ -96,3 +96,9 @@ None new. three's addons are imported file by file only where they save real wor
 - Items are still plain blocks (milestone 2).
 
 Numbers: 29 draw calls in play (limit 100), 681 KB total, 148.4 KB JS gzipped. Frame time can't be judged here (software rendering); Fred's phone reading is the check for this milestone.
+
+### Milestone 1 phone check (Fred, 2026-12-06)
+
+- **Frame time: 16.7 ms** in play on Fred's mid-range Android, the screen's refresh cap (60 fps). Passes the 30 fps floor with room for milestones 2 and 3.
+- **Cardboard poking into the box (fixed):** the side flaps were built with their width along x and then rotated about z, which stood each one up as a sheet across the middle of the box. They are now built with their width along the hinge (z). A unit test (`apps/web/test/box.test.ts`) checks that no wall, flap or decal reaches into the packing space.
+- **Box not opaque enough (fixed):** front wall opacity 0.3 → 0.8, and the front flap is solid like the others. Low layers now show only faintly, as through thin cardboard. To keep aiming low workable, the landing ghost's outline draws on top of everything. The address decal draws after the wall so the marker stays crisp.

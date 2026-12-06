@@ -128,7 +128,13 @@ export class GameScene {
       toneMapped: false,
     });
     this.ghost = new Mesh(new BoxGeometry(1, 1, 1), this.ghostMat);
-    this.ghostEdges = new LineSegments(new EdgesGeometry(new BoxGeometry(1, 1, 1)), new LineBasicMaterial({ color: "#1f6b3f" }));
+    // The outline draws over everything (walls included), so a low landing spot
+    // behind the near wall stays visible.
+    this.ghostEdges = new LineSegments(
+      new EdgesGeometry(new BoxGeometry(1, 1, 1)),
+      new LineBasicMaterial({ color: "#1f6b3f", depthTest: false, depthWrite: false, toneMapped: false }),
+    );
+    this.ghostEdges.renderOrder = 10;
     this.ghost.add(this.ghostEdges);
     this.ghost.visible = false;
     this.scene.add(this.ghost);
