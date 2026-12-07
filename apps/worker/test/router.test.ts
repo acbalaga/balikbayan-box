@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import worker, { type Env } from "../src/index.ts";
 import { TEST_SECRET_PASS, TEST_SITEKEY_PASS } from "../src/turnstile.ts";
 
@@ -117,5 +117,26 @@ describe("router", () => {
     expect(r.status).toBe(400);
     expect(await r.json()).toEqual({ error: "too_fast" });
     expect(db.rows).toHaveLength(0);
+  });
+
+  it("names a database failure with a short code, never the driver's message", async () => {
+    const submitAfter25s = async (over: Partial<Env>) => {
+      const { e } = env(over);
+      const seed = (await (await call(e, "/api/seed?mode=free")).json()) as { token: string };
+      const now = Date.now();
+      const spy = vi.spyOn(Date, "now").mockReturnValue(now + 25_000);
+      try {
+        const r = await call(e, "/api/result", post(JSON.stringify({ token: seed.token, turnstile: "XXXX.DUMMY.TOKEN.XXXX", events: [{ t: 20_000, op: "seal" }] })));
+        return { status: r.status, body: await r.json() };
+      } finally {
+        spy.mockRestore();
+      }
+    };
+    const throwing = (msg: string) =>
+      ({ prepare: () => ({ bind: () => ({ run: async () => { throw new Error(msg); } }) }) }) as unknown as D1Database;
+
+    expect(await submitAfter25s({ DB: throwing("D1_ERROR: no such table: tokens: SQLITE_ERROR") })).toEqual({ status: 500, body: { error: "db_schema" } });
+    expect(await submitAfter25s({ DB: throwing("D1_ERROR: network lost") })).toEqual({ status: 500, body: { error: "db" } });
+    expect(await submitAfter25s({ DB: undefined as unknown as D1Database })).toEqual({ status: 500, body: { error: "db_unbound" } });
   });
 });

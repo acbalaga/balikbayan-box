@@ -1,7 +1,8 @@
 /**
  * Dev-only item gallery (gallery.html, served by `vite`, never built): every
  * catalog item laid out on the sala floor, for reviewing the looks.
- * ?tip shows the tippable items tipped; ?tier=staple|comfort|awkward|wildcard filters.
+ * ?tip shows the tippable items tipped; ?tier=staple|comfort|awkward|wildcard filters;
+ * ?only=id,id picks items; ?min=N sets the smallest framed span in cells.
  */
 import { ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer } from "three";
 import { CATALOG, orientedDims, type Rot } from "@balikbayan/core";
@@ -61,7 +62,9 @@ const xs = shown.flatMap((e) => [e.placement.x - 4, e.placement.x + e.placement.
 const zs = shown.flatMap((e) => [e.placement.z - 3, e.placement.z + e.placement.dims.d - 3]);
 const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
 const cz = (Math.min(...zs) + Math.max(...zs)) / 2;
-const span = Math.max(Math.max(...xs) - Math.min(...xs), (Math.max(...zs) - Math.min(...zs)) * 1.6, 6);
+// ?min=N tightens the framing (default 6 cells); the review sheet uses a small value for one item.
+const tallest = Math.max(...items.map((c) => orientedDims(c, rot, tip).h));
+const span = Math.max(Math.max(...xs) - Math.min(...xs), (Math.max(...zs) - Math.min(...zs)) * 1.6, tallest * 1.3, Number(q.get("min") ?? 6));
 function frame() {
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
@@ -70,7 +73,7 @@ function frame() {
   camera.updateProjectionMatrix();
   const dist = (span * 0.62) / Math.tan((camera.fov * Math.PI) / 360) / Math.min(1, camera.aspect) / camera.aspect + 2;
   camera.position.set(cx, dist * 0.78, cz + dist * 0.62);
-  camera.lookAt(cx, 0.5, cz);
+  camera.lookAt(cx, Math.max(0.5, tallest * 0.45), cz);
   renderer.render(scene, camera);
   (window as unknown as { __galleryReady: boolean }).__galleryReady = true;
 }

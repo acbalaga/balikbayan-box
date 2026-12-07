@@ -70,7 +70,7 @@ export const UI = {
   tip: "Tip over",
   drop: "Drop",
   seal: "Seal box",
-  sealConfirm: "Tap again to seal",
+  sealConfirm: "Tap again",
   overHelp: "Tap an item on top to take it out.",
   playAgain: "Play again",
   noWebgl: "This game needs WebGL2, which this browser doesn't support. Try a recent Chrome, Safari or Firefox.",

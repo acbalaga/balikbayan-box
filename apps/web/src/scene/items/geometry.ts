@@ -72,6 +72,30 @@ function bottle(): BufferGeometry {
   ]);
 }
 
+/**
+ * Squeeze bottle (shampoo): straight body, soft shoulder, a flip-top cap
+ * about half as wide (the top 20%). Round here; its part box makes it an oval.
+ */
+function flask(): BufferGeometry {
+  return lathe([
+    [0, -0.5],
+    [0.38, -0.5],
+    [0.46, -0.47],
+    [0.48, -0.4],
+    [0.48, 0.1],
+    [0.46, 0.2],
+    [0.38, 0.25],
+    [0.28, 0.28],
+    [0.25, 0.29],
+    [0.25, 0.295],
+    [0.27, 0.3],
+    [0.27, 0.45],
+    [0.24, 0.485],
+    [0.16, 0.5],
+    [0, 0.5],
+  ]);
+}
+
 /** Appliance drum: foot ring, round body, domed lid (above y = 0.2), knob. */
 function drum(): BufferGeometry {
   return lathe([
@@ -165,6 +189,7 @@ const BUILDERS: Record<Family, () => BufferGeometry> = {
   can,
   jar,
   bottle,
+  flask,
   carton: () => new BoxGeometry(1, 1, 1),
   prism,
   pouch,
