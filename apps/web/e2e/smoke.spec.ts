@@ -12,7 +12,9 @@ function collectErrors(page: Page): string[] {
 
 test("a full run gets a signed seed, plays, seals, and the server verifies the same result", async ({ page }) => {
   const errors = collectErrors(page);
-  const res = await page.goto("/?dev");
+  // Gameplay tests pin the lowest quality level (?q=5): CI draws in software,
+  // and the effects have their own test below, pinned at full quality.
+  const res = await page.goto("/?dev&q=5");
   expect(res?.headers()["content-security-policy"]).toContain("default-src 'self'");
 
   await page.getByRole("button", { name: /Free Pack/ }).click();
@@ -77,7 +79,7 @@ test("a full run gets a signed seed, plays, seals, and the server verifies the s
 });
 
 test("drag from the tray drops on the box, release over the tray cancels, and rotate keeps the item centred", async ({ page }) => {
-  await page.goto("/?dev&seed=777");
+  await page.goto("/?dev&q=5&seed=777");
   await page.getByRole("button", { name: /Free Pack/ }).click();
   await page.getByRole("button", { name: "Start packing" }).click();
   const vp = page.viewportSize()!;
@@ -104,7 +106,7 @@ test("drag from the tray drops on the box, release over the tray cancels, and ro
 });
 
 test("tapping the picked card turns it, and zoom buttons zoom", async ({ page }) => {
-  await page.goto("/?dev&seed=777");
+  await page.goto("/?dev&q=5&seed=777");
   await page.getByRole("button", { name: /Free Pack/ }).click();
   await page.getByRole("button", { name: "Start packing" }).click();
 
@@ -136,7 +138,7 @@ test("tapping the picked card turns it, and zoom buttons zoom", async ({ page })
 
 test("touch: drag a card in with one finger, rotate with a second, pinch to zoom", async ({ page, browserName }, info) => {
   test.skip(info.project.name !== "phone" || browserName !== "chromium", "touch via CDP on the phone project");
-  await page.goto("/?dev&seed=777");
+  await page.goto("/?dev&q=5&seed=777");
   await page.getByRole("button", { name: /Free Pack/ }).tap();
   await page.getByRole("button", { name: "Start packing" }).tap();
   const cdp = await page.context().newCDPSession(page);
