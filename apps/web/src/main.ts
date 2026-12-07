@@ -5,7 +5,12 @@ import {
   BOX_W,
   LIMIT_GRAMS,
   catalogById,
+  dailySeed,
   generatePile,
+  isLocationId,
+  locationOf,
+  manilaDate,
+  type LocationId,
   orientedDims,
   type Dims,
   type Rot,
@@ -23,6 +28,13 @@ import { Hud } from "./ui/hud.ts";
 import { loadingScreen, noteScreen, noWebglScreen, resultScreen, serverDownScreen, startScreen } from "./ui/screens.ts";
 
 const params = new URLSearchParams(location.search);
+
+/** The start screen shows the room of today's Daily Box, so what you see is what Daily Box gives you. */
+function landingLocation(): LocationId {
+  const forced = DEV ? params.get("loc") : null;
+  if (isLocationId(forced)) return forced;
+  return locationOf(dailySeed(manilaDate(Date.now())));
+}
 const DEV = params.has("dev");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** On touch, aim above the finger so the item isn't hidden under it. */
@@ -73,7 +85,7 @@ class App {
       this.ui.replaceChildren(noWebglScreen());
       return;
     }
-    this.scene = new GameScene(this.canvas, reducedMotion);
+    this.scene = new GameScene(this.canvas, reducedMotion, landingLocation());
     // Compile the item shaders now, while the start screen and Nanay's note are up.
     void this.scene.warmUp().catch(() => undefined);
     window.addEventListener("resize", () => this.scene?.resize());
@@ -114,6 +126,7 @@ class App {
 
   private showStart(): void {
     this.session = null;
+    this.scene?.setLocation(landingLocation());
     this.scene?.setHighlight([]);
     this.scene?.hidePreview();
     this.ui.replaceChildren(
@@ -146,6 +159,7 @@ class App {
 
   private showNote(seed: number, ticket: Ticket | null): void {
     const pile = generatePile(seed);
+    this.scene?.setLocation(pile.location);
     this.ticket = ticket;
     this.dev?.setPile(seed);
     this.session = null;

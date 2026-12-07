@@ -1,5 +1,5 @@
 /**
- * The scene: the sala and its sun (sala.ts), the cardboard box (box.ts), items
+ * The scene: the room and its sun (room.ts), the cardboard box (box.ts), items
  * as one instanced mesh per shape family (items/), and a ghost showing where the held item will land.
  */
 import {
@@ -25,13 +25,13 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
-import { BOX_D, BOX_H, BOX_W, type Dims, type Run, type Tier } from "@balikbayan/core";
+import { BOX_D, BOX_H, BOX_W, type Dims, type LocationId, type Run, type Tier } from "@balikbayan/core";
 import { cellToWorld, worldToGrid } from "../input/mapping.ts";
 import { buildBox, type BoxRig } from "./box.ts";
 import { buildDust, type Dust } from "./dust.ts";
 import { Post } from "./post.ts";
 import { pinnedLevel, QualityController, type QualityLevel } from "./quality.ts";
-import { buildSala, type Sala } from "./sala.ts";
+import { buildRoom, type Room } from "./room.ts";
 import type { SealPose } from "./sequences.ts";
 import { ItemLayer, type PoseOf } from "./items/instanced.ts";
 import { markAtlas } from "./items/labels.ts";
@@ -83,7 +83,7 @@ export class GameScene {
   private highlight = new Set<number>();
   private run: Run | null = null;
   drawCalls = 0;
-  private readonly sala: Sala;
+  private readonly room: Room;
   private readonly box: BoxRig;
   private readonly post: Post;
   private readonly dust: Dust;
@@ -94,6 +94,7 @@ export class GameScene {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private readonly reducedMotion: boolean,
+    startLocation: LocationId,
   ) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     this.renderer.outputColorSpace = SRGBColorSpace;
@@ -105,7 +106,7 @@ export class GameScene {
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
 
-    this.sala = buildSala(this.scene);
+    this.room = buildRoom(this.scene, startLocation);
     this.box = buildBox();
     this.scene.add(this.box.group);
     this.post = new Post(this.renderer);
@@ -196,6 +197,15 @@ export class GameScene {
     } finally {
       meshes.forEach((m, i) => (m.visible = was[i]!));
     }
+  }
+
+  /** Which city's room to show (the run's location; on the start screen, today's Daily Box city). */
+  setLocation(id: LocationId): void {
+    if (this.room.location !== id) this.room.setLocation(id);
+  }
+
+  get location(): LocationId {
+    return this.room.location;
   }
 
   /** Highlight these instance ids (removable items during the unpack); empty to clear. */

@@ -1,5 +1,5 @@
 /** In-game HUD: top bar, Nanay's list, chat bubble, tray and action buttons. */
-import { LIMIT_GRAMS, catalogById, fillPercent, type Dims, type PileItem } from "@balikbayan/core";
+import { LIMIT_GRAMS, catalogById, locationById, fillPercent, type Dims, type PileItem } from "@balikbayan/core";
 import { isoShape } from "./shape.ts";
 import { requestLine, shortName, UI, type ChatMessage } from "../copy.ts";
 import { TIER_COLORS } from "../scene/scene.ts";
@@ -53,6 +53,7 @@ export class Hud {
   private readonly chipCount = h("span", { class: "chip-count" });
   private readonly chip: HTMLButtonElement;
   private readonly requests: HTMLElement;
+  private readonly place = h("div", { class: "place" });
   private readonly bubble = h("div", { class: "bubble", attrs: { role: "status", "aria-live": "polite" } });
   private readonly tray = h("div", { class: "tray", attrs: { "aria-label": "Next items" } });
   private readonly banner = h("div", { class: "banner hidden", attrs: { role: "alert" } });
@@ -106,6 +107,7 @@ export class Hud {
         h("div", { class: "stat" }, h("span", { class: "stat-label", text: UI.fill }), this.fill),
       )),
       this.requests,
+      this.place,
       zoom,
       this.bubble,
       this.banner,
@@ -178,6 +180,7 @@ export class Hud {
 
   update(s: Session, selected: number | null, canTip: boolean): void {
     const run = s.run;
+    setText(this.place, locationById(s.pile.location).city);
     const unpackLeft = s.unpackLeft();
     setText(this.timer, clock(unpackLeft ?? s.timeLeft()));
     setText(this.scale, `${kg(run.grams)} / ${kg(LIMIT_GRAMS)} kg`);

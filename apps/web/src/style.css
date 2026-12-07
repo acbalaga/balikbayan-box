@@ -123,8 +123,13 @@ body { touch-action: none; -webkit-user-select: none; user-select: none; overscr
 .requests-list li.met { color: var(--ok); }
 .tick { width: 1rem; font-weight: 800; }
 
+.place {
+  position: absolute; top: 3.6rem; right: 0.5rem; padding: 0.15rem 0.6rem; border-radius: 999px;
+  background: rgba(255, 253, 245, 0.88); border: 1px solid var(--line);
+  font-family: var(--font-label); font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; pointer-events: none;
+}
 .bubble {
-  position: absolute; top: 4.2rem; right: 0.5rem; max-width: min(75vw, 340px); padding: 0.6rem 0.8rem;
+  position: absolute; top: 5.4rem; right: 0.5rem; max-width: min(75vw, 340px); padding: 0.6rem 0.8rem;
   background: #e8f1ff; border: 1px solid #9ab8e6; border-radius: 14px 14px 4px 14px;
   opacity: 0; transform: translateY(-8px); transition: opacity 0.2s, transform 0.2s; pointer-events: none;
 }
