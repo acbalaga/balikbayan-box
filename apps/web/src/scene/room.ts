@@ -69,7 +69,7 @@ export interface RoomPreset {
 /** Diagonal lattice screen over a plain aluminium window. */
 function lattice(): Bar[] {
   const bars: Bar[] = [];
-  const pitch = 1.7;
+  const pitch = 2.3;
   for (let k = -8; k <= 8; k++) {
     for (const a of [Math.PI / 4, -Math.PI / 4]) {
       // Offset each bar along the normal to its direction.
@@ -112,7 +112,7 @@ export const ROOMS: Readonly<Record<LocationId, RoomPreset>> = {
     wall: () => paintedWallMaterial("dubai", "#ece4d6", "#f4f0e8"),
     background: "#4a3a2a",
     sunColor: "#fff0d2",
-    sunIntensity: 5.0,
+    sunIntensity: 4.3,
     skyColor: "#fff3e0",
     groundColor: "#8a7056",
     skyIntensity: 1.5,

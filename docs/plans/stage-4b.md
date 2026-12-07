@@ -1,6 +1,6 @@
 # Stage 4b plan: overseas locations
 
-Status: **approved by Fred on 2026-12-07 (draft item lists accepted); milestone 2 (rooms) in progress**
+Status: **approved by Fred on 2026-12-07 (draft item lists accepted); milestone 3 (item looks) in progress**
 
 ## Decisions with Fred (2026-12-07)
 
@@ -128,3 +128,15 @@ Fred expected to see the setting after milestone 1. Rooms moved up to milestone 
 - The old varnished-plank sala floor and plaster wall are removed.
 
 Numbers: JS 178.9 KB gzipped (was 177.1), first load 816 KB, no new draw calls. Unit tests: core 91, web 59 (new `room.test.ts`), worker 40. Browser tests: 14 passed, 4 skipped. No console errors in any room.
+
+## Milestone 3: item looks (built)
+
+- **Dubai contrast fix (Fred, 2026-12-07: "the one with the shiny tiles is where the box is difficult to see").** Tiles went from pale, near-mirror beige to a cool mid grey with a satin finish (roughness 0.4 to 0.55), grout and veins darkened to match; sun 5.0 → 4.3; lattice pitch 1.7 → 2.3 so the shadow is less busy. The warm kraft box now stands clear of the floor.
+- **New shape family `roll`** (a cylinder lying along x) for the rolled rug: woven bands and a diamond field along the length, a spiral of layers on the ends, cream fringe. One more instanced mesh, so one more draw call only when a rug is in play. Test: rolls get round ends.
+- **Rebuilt from parts:** brass lantern (brass base, glass body, brass dome), camel plushie (body, hump, neck, head, four legs; the first version read as a hat), waving cat (ears and a raised paw), coffee maker (base, back tank, hood, glass carafe in front; the first version hid the carafe).
+- **Reviewed in the dev gallery** per city (`gallery.html?loc=tokyo`, new filter). The rest of the first-pass looks read fine and are unchanged.
+- No new labels: the atlas stays at 64 of 64.
+
+Numbers: JS 179.5 KB gzipped (was 178.9). Unit tests: core 91, web 60, worker 40. Browser tests: 14 passed, 4 skipped.
+
+Left for milestone 4: per-city chat lines, spec Visual direction rewrite, and Fred's phone frame-time check in all four rooms.

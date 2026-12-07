@@ -2,10 +2,11 @@
  * Dev-only item gallery (gallery.html, served by `vite`, never built): every
  * catalog item laid out on a room's floor, for reviewing the looks.
  * ?tip shows the tippable items tipped; ?tier=staple|comfort|awkward|wildcard filters;
- * ?only=id,id picks items; ?min=N sets the smallest framed span in cells.
+ * ?only=id,id picks items; ?min=N sets the smallest framed span in cells;
+ * ?loc=dubai|milan|tokyo|la shows that city's local items in its room.
  */
 import { ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer } from "three";
-import { CATALOG, orientedDims, type Rot } from "@balikbayan/core";
+import { CATALOG, isLocationId, orientedDims, type Rot } from "@balikbayan/core";
 import "../style.css";
 import { buildRoom } from "../scene/room.ts";
 import { ItemLayer, type Shown } from "../scene/items/instanced.ts";
@@ -16,7 +17,8 @@ const tip = q.has("tip");
 const rot = (Number(q.get("rot") ?? 0) % 4) as Rot;
 const tier = q.get("tier");
 const only = q.get("only")?.split(",");
-const items = CATALOG.filter((c) => !tier || c.tier === tier).filter((c) => !tip || c.tip).filter((c) => !only || only.includes(c.id));
+const loc = q.get("loc");
+const items = CATALOG.filter((c) => !tier || c.tier === tier).filter((c) => !tip || c.tip).filter((c) => !only || only.includes(c.id)).filter((c) => !isLocationId(loc) || c.location === loc);
 
 const canvas = document.getElementById("c") as HTMLCanvasElement;
 const renderer = new WebGLRenderer({ canvas, antialias: true });
@@ -27,7 +29,7 @@ renderer.shadowMap.type = PCFShadowMap;
 renderer.toneMapping = ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 const scene = new Scene();
-buildRoom(scene, "dubai");
+buildRoom(scene, isLocationId(loc) ? loc : "dubai");
 const atlas = markAtlas();
 const layer = new ItemLayer(atlas, true);
 if (q.has("atlas")) {

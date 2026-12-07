@@ -134,10 +134,14 @@ normal = bbBump(normal, 0.004 * sin(u * 6.2831853 / ${FLUTE.toFixed(3)}) + 0.002
 
 // ---- Overseas rooms (Stage 4b). Rented places, not postcards.
 
-/** Dubai flat: large polished porcelain tiles, faint veins, thin pale grout. */
+/**
+ * Dubai flat: large porcelain tiles in a cool mid grey, satin rather than mirror
+ * polish, so the kraft box stands out against them (Fred, 2026-12-07: the first,
+ * pale glossy version made the box hard to see).
+ */
 export function tileFloorMaterial(): MeshStandardMaterial {
   return patched(
-    { color: "#ffffff", roughness: 0.22, metalness: 0 },
+    { color: "#ffffff", roughness: 0.4, metalness: 0 },
     {
       key: "tile-floor",
       fragDecl: "float bbTileV;",
@@ -150,13 +154,13 @@ float tone = bbHash(vec3(id, 2.3));
 float vein = bbFbm(vec3(p * 0.35 + id * 7.0, tone * 5.0));
 vein = smoothstep(0.48, 0.5, vein) * (1.0 - smoothstep(0.5, 0.54, vein));
 bbTileV = vein;
-vec3 c = mix(vec3(0.86, 0.82, 0.74), vec3(0.9, 0.87, 0.8), tone);
+vec3 c = mix(vec3(0.5, 0.51, 0.5), vec3(0.56, 0.57, 0.55), tone);
 c *= 0.96 + 0.06 * bbNoise(vec3(p * 1.7, 0.0));
-c = mix(c, vec3(0.7, 0.64, 0.56), vein * 0.5);
+c = mix(c, vec3(0.38, 0.38, 0.38), vein * 0.5);
 float g = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)) * T;
-c = mix(vec3(0.78, 0.75, 0.7), c, smoothstep(0.03, 0.06, g));
+c = mix(vec3(0.66, 0.65, 0.62), c, smoothstep(0.03, 0.06, g));
 diffuseColor.rgb = bbLinear(c);`,
-      roughness: "roughnessFactor = mix(0.16, 0.34, bbTileV);",
+      roughness: "roughnessFactor = mix(0.38, 0.55, bbTileV);",
     },
   );
 }
