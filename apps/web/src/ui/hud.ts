@@ -5,6 +5,7 @@ import { requestLine, shortName, UI, type ChatMessage } from "../copy.ts";
 import { TIER_COLORS } from "../scene/scene.ts";
 import type { Session } from "../game/session.ts";
 import { clock, h, kg, setText } from "./dom.ts";
+import { Dial } from "./dial.ts";
 
 export interface HudHandlers {
   onTrayDown(iid: number, e: PointerEvent): void;
@@ -55,6 +56,7 @@ export class Hud {
   private readonly bubble = h("div", { class: "bubble", attrs: { role: "status", "aria-live": "polite" } });
   private readonly tray = h("div", { class: "tray", attrs: { "aria-label": "Next items" } });
   private readonly banner = h("div", { class: "banner hidden", attrs: { role: "alert" } });
+  readonly dial = new Dial();
   private readonly fit = h("div", { class: "fit", attrs: { "aria-live": "polite" } });
   readonly rotateBtn: HTMLButtonElement;
   readonly tipBtn: HTMLButtonElement;
@@ -105,6 +107,7 @@ export class Hud {
       zoom,
       this.bubble,
       this.banner,
+      this.dial.root,
       (this.bottomBar = h("div", { class: "bottom" }, this.fit, this.tray, this.actions)),
     );
   }
@@ -143,8 +146,9 @@ export class Hud {
     this.bubbleTimer = window.setTimeout(() => this.bubble.classList.remove("show"), 6000);
   }
 
-  showBanner(text: string, sub = ""): void {
+  showBanner(text: string, sub = "", low = false): void {
     this.banner.replaceChildren(h("strong", { text }), ...(sub ? [h("span", { text: sub })] : []));
+    this.banner.classList.toggle("low", low);
     this.banner.classList.remove("hidden");
   }
 

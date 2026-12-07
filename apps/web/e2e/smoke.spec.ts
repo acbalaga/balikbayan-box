@@ -177,7 +177,7 @@ test("touch: drag a card in with one finger, rotate with a second, pinch to zoom
   expect(zoom).toBeGreaterThan(1.5);
 });
 
-test("without WebGL2 the page shows a note instead of a broken canvas", async ({ page }) => {
+test("without WebGL2 the page shows a still of the game and a note instead of a broken canvas", async ({ page }) => {
   await page.addInitScript(() => {
     const orig = HTMLCanvasElement.prototype.getContext;
     // @ts-expect-error test override
@@ -188,6 +188,13 @@ test("without WebGL2 the page shows a note instead of a broken canvas", async ({
   await page.goto("/");
   await expect(page.getByText(/needs WebGL2/)).toBeVisible();
   await expect(page.locator("canvas#game")).toHaveCount(0);
+  // The still loads (same origin, under the CSP) and stays small.
+  const still = page.locator("img.still");
+  await expect(still).toBeVisible();
+  await expect.poll(() => still.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBe(720);
+  const res = await page.request.get("/still.webp");
+  expect(res.headers()["content-type"]).toContain("image/webp");
+  expect((await res.body()).length).toBeLessThan(60 * 1024);
 });
 
 test("full quality (post-processing, AO, bloom, dust) compiles cleanly and stays under 100 draw calls", async ({ page }) => {

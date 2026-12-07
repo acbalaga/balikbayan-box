@@ -59,5 +59,12 @@ export function serverDownScreen(onRetry: () => void, onBack: () => void): HTMLE
 }
 
 export function noWebglScreen(): HTMLElement {
-  return h("section", { class: "panel" }, h("h1", { text: "Balikbayan Box" }), h("p", { text: UI.noWebgl }));
+  return h(
+    "section",
+    { class: "panel" },
+    h("h1", { text: "Balikbayan Box" }),
+    // A still of a sealed box, rendered by the game itself (scripts/still.ts).
+    h("img", { class: "still", attrs: { src: "/still.webp", width: "720", height: "480", alt: UI.stillAlt } }),
+    h("p", { text: UI.noWebgl }),
+  );
 }

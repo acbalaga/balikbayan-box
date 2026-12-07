@@ -53,6 +53,7 @@ export function chatMessage(chat: Chat, index: number, seed: number, nanayReques
 export const COUNTER = {
   over: "Sobra po, Ma'am.",
   under: "Okay na po. Pasok!",
+  still: "Sobra pa rin po. Next!",
 } as const;
 
 // ---- UI: plain English.
@@ -73,6 +74,7 @@ export const UI = {
   sealConfirm: "Tap again",
   overHelp: "Tap an item on top to take it out.",
   playAgain: "Play again",
+  stillAlt: "A balikbayan box, taped shut and stamped PASOK by the cargo counter.",
   noWebgl: "This game needs WebGL2, which this browser doesn't support. Try a recent Chrome, Safari or Firefox.",
   fits: "Fits",
   tooTall: "Sticks out above the rim",
