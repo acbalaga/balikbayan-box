@@ -3,7 +3,8 @@
  * item queue, per-item weights, Nanay's requests and the chat interruptions.
  */
 
-import { CATALOG, TIERS, TIER_SHARE, volumeOf, type CatalogItem, type Tier } from "./catalog.ts";
+import { TIERS, TIER_SHARE, catalogFor, volumeOf, type CatalogItem, type Tier } from "./catalog.ts";
+import { locationOf, type LocationId } from "./location.ts";
 import {
   CHAT_GAP_MS,
   CHAT_MAX,
@@ -58,6 +59,8 @@ export interface Chat {
 
 export interface Pile {
   readonly seed: number;
+  /** Where the box is packed; decides the room and the local items. */
+  readonly location: LocationId;
   /** Starting queue; the tray shows the first 3. */
   readonly queue: readonly PileItem[];
   /** Nanay's 3 requests, all present in the queue. */
@@ -74,6 +77,9 @@ const TAIL_ATTEMPTS = 200;
 
 /** Tier weights for chat items: something awkward to find room for. */
 const CHAT_TIER_SHARE: Readonly<Record<Tier, number>> = { staple: 0, comfort: 40, awkward: 45, wildcard: 15 };
+/** Shared core to local items, by draw: about a third of the pile is local. */
+const SOURCE_SHARE = { shared: 2, local: 1 } as const;
+
 /** Tier weights for Nanay's requests: mostly everyday things. */
 const REQUEST_TIER_SHARE: Readonly<Record<Tier, number>> = { staple: 3, comfort: 3, awkward: 1, wildcard: 1 };
 
@@ -84,8 +90,12 @@ interface Drawn {
 
 class Drawer {
   private readonly counts = new Map<string, number>();
+  private readonly pools: readonly (readonly CatalogItem[])[];
 
-  constructor(private readonly rng: Rng) {}
+  constructor(private readonly rng: Rng, location: LocationId) {
+    const items = catalogFor(location);
+    this.pools = [items.filter((i) => i.location === null), items.filter((i) => i.location !== null)];
+  }
 
   count(id: string): number {
     return this.counts.get(id) ?? 0;
@@ -95,13 +105,17 @@ class Drawer {
     this.counts.set(id, this.count(id) - 1);
   }
 
+  /** Shared or local first, then the tier, then the item. */
   draw(share: Readonly<Record<Tier, number>>, exclude?: ReadonlySet<string>): Drawn {
-    const available = (tier: Tier) =>
-      CATALOG.filter((i) => i.tier === tier && this.count(i.id) < MAX_PER_ITEM && !exclude?.has(i.id));
-    const weights = TIERS.map((t) => (available(t).length > 0 ? share[t] : 0));
+    const open = (pool: readonly CatalogItem[], tier: Tier) =>
+      pool.filter((i) => i.tier === tier && share[tier] > 0 && this.count(i.id) < MAX_PER_ITEM && !exclude?.has(i.id));
+    const hasAny = (pool: readonly CatalogItem[]) => TIERS.some((t) => open(pool, t).length > 0);
+    const sourceWeights = [hasAny(this.pools[0]!) ? SOURCE_SHARE.shared : 0, hasAny(this.pools[1]!) ? SOURCE_SHARE.local : 0];
+    const pool = this.pools[this.rng.weighted(sourceWeights)]!;
+    const weights = TIERS.map((t) => (open(pool, t).length > 0 ? share[t] : 0));
     const tier = TIERS[this.rng.weighted(weights)]!;
-    const pool = available(tier);
-    const item = pool[this.rng.weighted(pool.map((i) => i.draw))]!;
+    const items = open(pool, tier);
+    const item = items[this.rng.weighted(items.map((i) => i.draw))]!;
     const spread = Math.floor(item.grams / 10);
     const grams = item.grams + this.rng.range(-spread, spread);
     this.counts.set(item.id, this.count(item.id) + 1);
@@ -128,9 +142,9 @@ function shuffle<T>(rng: Rng, list: T[]): void {
   }
 }
 
-function tryBuild(seed: number, restart: number): Pile | null {
+function tryBuild(seed: number, location: LocationId, restart: number): Pile | null {
   const rng = new Rng(deriveSeed(seed, TAG_PILE + restart));
-  const drawer = new Drawer(rng);
+  const drawer = new Drawer(rng, location);
 
   // Chat items first, distinct from each other, so they count toward the bands.
   const nChats = rng.range(CHAT_MIN, CHAT_MAX);
@@ -218,7 +232,7 @@ function tryBuild(seed: number, restart: number): Pile | null {
     };
   });
 
-  return { seed, queue, requests, chats, totalCells: cells, totalGrams: grams };
+  return { seed, location, queue, requests, chats, totalCells: cells, totalGrams: grams };
 }
 
 /** Build the run's pile from its seed. Same seed, same pile, on every machine. */
@@ -226,8 +240,9 @@ export function generatePile(seed: number): Pile {
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) {
     throw new RangeError(`seed must be a 32-bit unsigned integer, got ${seed}`);
   }
+  const location = locationOf(seed);
   for (let r = 0; r < RESTARTS; r++) {
-    const pile = tryBuild(seed, r);
+    const pile = tryBuild(seed, location, r);
     if (pile) return pile;
   }
   // Not seen across the test seeds; the Worker should issue another seed if it ever happens.
@@ -239,5 +254,5 @@ export function pileFingerprint(p: Pile): string {
   const q = p.queue.map((i) => `${i.itemId}:${i.grams}`).join(",");
   const c = p.chats.map((ch) => `${ch.atMs}:${ch.kind}:${ch.item.itemId}:${ch.item.grams}`).join(",");
   const r = p.requests.map((x) => x.itemId).join(",");
-  return `${q}|${c}|${r}`;
+  return `${p.location}|${q}|${c}|${r}`;
 }

@@ -9,6 +9,7 @@ export async function claimToken(db: D1Database, jti: string, expiresAt: number)
 export async function saveResult(db: D1Database, r: StoredResult): Promise<void> {
   const { result } = r;
   const stats = {
+    location: result.location,
     filledCells: result.filledCells,
     fillPercent: result.fillPercent,
     grams: result.grams,

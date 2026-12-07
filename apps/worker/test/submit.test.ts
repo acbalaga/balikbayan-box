@@ -12,7 +12,7 @@ interface Logged {
   result: RunResult;
 }
 const fixtures = JSON.parse(
-  readFileSync(join(import.meta.dirname, "../../../packages/core/test/fixtures/fred-playtest-2026-12-06.json"), "utf8"),
+  readFileSync(join(import.meta.dirname, "../../../packages/core/test/fixtures/bot-locations.json"), "utf8"),
 ) as Logged[];
 const run = fixtures[1]!;
 
@@ -43,7 +43,7 @@ function world(opts: { turnstile?: boolean } = {}) {
 }
 
 describe("POST /api/result pipeline", () => {
-  it("accepts each of Fred's playtest runs and scores it exactly like replay()", async () => {
+  it("accepts a recorded run from each city and scores it exactly like replay()", async () => {
     for (const f of fixtures) {
       const w = world();
       const out = await w.send({ token: await w.token(f.seed, "daily"), turnstile: "ok", events: f.events });

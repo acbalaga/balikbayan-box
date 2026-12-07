@@ -1,12 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { CATALOG, TIER_SHARE, catalogById } from "../src/catalog.ts";
+import { CATALOG, TIERS, TIER_SHARE, catalogById, catalogFor } from "../src/catalog.ts";
+import { LOCATION_IDS } from "../src/location.ts";
 import { BOX_D, BOX_H, BOX_W } from "../src/constants.ts";
 
 describe("catalog", () => {
-  it("has about 60 items with unique ids", () => {
-    expect(CATALOG.length).toBeGreaterThanOrEqual(55);
-    expect(CATALOG.length).toBeLessThanOrEqual(65);
+  it("has about 60 shared items and unique ids", () => {
+    const shared = CATALOG.filter((i) => i.location === null);
+    expect(shared.length).toBeGreaterThanOrEqual(55);
+    expect(shared.length).toBeLessThanOrEqual(65);
     expect(new Set(CATALOG.map((i) => i.id)).size).toBe(CATALOG.length);
+  });
+
+  it("has 10 local items per location, in every tier", () => {
+    for (const loc of LOCATION_IDS) {
+      const local = CATALOG.filter((i) => i.location === loc);
+      expect(local, loc).toHaveLength(10);
+      for (const tier of TIERS) expect(local.some((i) => i.tier === tier), `${loc} ${tier}`).toBe(true);
+    }
+    expect(CATALOG.every((i) => i.location === null || LOCATION_IDS.includes(i.location))).toBe(true);
+  });
+
+  it("gives each location the shared core plus only its own items", () => {
+    for (const loc of LOCATION_IDS) {
+      const items = catalogFor(loc);
+      expect(items.every((i) => i.location === null || i.location === loc)).toBe(true);
+      expect(items.length).toBe(CATALOG.filter((i) => i.location === null).length + 10);
+    }
   });
 
   it("covers every tier", () => {

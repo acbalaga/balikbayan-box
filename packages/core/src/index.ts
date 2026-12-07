@@ -1,5 +1,6 @@
 export * from "./constants.ts";
 export * from "./prng.ts";
+export * from "./location.ts";
 export * from "./catalog.ts";
 export * from "./generator.ts";
 export * from "./grid.ts";
