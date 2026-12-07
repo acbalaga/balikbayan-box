@@ -177,7 +177,7 @@ export class Post {
       uTexel: { value: new Vector2() },
       uRadius: { value: 0.7 },
     });
-    this.brightMat = fullscreen(BRIGHT_FRAG, { tScene: { value: this.scene.texture }, uTexel: { value: new Vector2() }, uThreshold: { value: 1.0 } });
+    this.brightMat = fullscreen(BRIGHT_FRAG, { tScene: { value: this.scene.texture }, uTexel: { value: new Vector2() }, uThreshold: { value: 0.45 } });
     this.blurMat = fullscreen(BLUR_FRAG, { tSrc: { value: null }, uDir: { value: new Vector2() } });
     this.finalMat = fullscreen(
       FINAL_FRAG,
@@ -187,7 +187,7 @@ export class Post {
         tBloom: { value: this.bright.texture },
         uAOTexel: { value: new Vector2() },
         uAOStrength: { value: 0.75 },
-        uBloom: { value: 0.35 },
+        uBloom: { value: 0.7 },
       },
       true,
     );
@@ -243,7 +243,7 @@ export class Post {
       this.pass(this.blurMat, this.bright);
     }
     this.finalMat.uniforms.uAOStrength!.value = opt.ao ? 0.75 : 0;
-    this.finalMat.uniforms.uBloom!.value = opt.bloom ? 0.35 : 0;
+    this.finalMat.uniforms.uBloom!.value = opt.bloom ? 0.7 : 0;
     this.pass(this.finalMat, null);
   }
 

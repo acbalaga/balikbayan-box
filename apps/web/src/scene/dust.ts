@@ -7,7 +7,7 @@ import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, Points, Shade
 import { BOX_H, Rng } from "@balikbayan/core";
 import { SUN_DIR } from "./sala.ts";
 
-const COUNT = 320;
+const COUNT = 520;
 /** Beam length (world units, from the box toward the window) and radius. */
 const LENGTH = 14;
 const RADIUS = 5.5;
@@ -33,7 +33,7 @@ void main() {
   // Brightest in the middle of the beam, gone at its edge and at both ends.
   vAlpha = (1.0 - aSeed.z * aSeed.z) * smoothstep(0.0, 0.12, t) * smoothstep(1.0, 0.7, t)
          * (0.55 + 0.45 * sin(uTime * 0.9 + aSeed.w * 40.0));
-  gl_PointSize = clamp(uPixelRatio * (1.2 + aSeed.w * 1.6) * 30.0 / -mv.z, 1.0, 6.0 * uPixelRatio);
+  gl_PointSize = clamp(uPixelRatio * (2.2 + aSeed.w * 2.8) * 30.0 / -mv.z, 1.5, 9.0 * uPixelRatio);
 }
 `;
 
@@ -42,7 +42,8 @@ varying float vAlpha;
 void main() {
   vec2 c = gl_PointCoord - 0.5;
   float a = smoothstep(0.5, 0.1, length(c)) * vAlpha;
-  gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a * 0.9, a);
+  // Bright enough (HDR) for the bloom pass to give each mote a little halo.
+  gl_FragColor = vec4(vec3(1.0, 0.78, 0.5) * a * 1.8, a);
 }
 `;
 
