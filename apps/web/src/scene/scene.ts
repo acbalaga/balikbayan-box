@@ -27,11 +27,12 @@ import {
 } from "three";
 import { BOX_D, BOX_H, BOX_W, type Dims, type Run, type Tier } from "@balikbayan/core";
 import { cellToWorld, worldToGrid } from "../input/mapping.ts";
-import { buildBox } from "./box.ts";
+import { buildBox, type BoxRig } from "./box.ts";
 import { buildDust, type Dust } from "./dust.ts";
 import { Post } from "./post.ts";
 import { pinnedLevel, QualityController, type QualityLevel } from "./quality.ts";
 import { buildSala, type Sala } from "./sala.ts";
+import type { SealPose } from "./sequences.ts";
 import { ItemLayer, type PoseOf } from "./items/instanced.ts";
 import { markAtlas } from "./items/labels.ts";
 import { lookOf } from "./items/looks.ts";
@@ -83,6 +84,7 @@ export class GameScene {
   private run: Run | null = null;
   drawCalls = 0;
   private readonly sala: Sala;
+  private readonly box: BoxRig;
   private readonly post: Post;
   private readonly dust: Dust;
   readonly quality: QualityController;
@@ -104,7 +106,8 @@ export class GameScene {
     this.renderer.toneMappingExposure = 1.05;
 
     this.sala = buildSala(this.scene);
-    this.scene.add(buildBox());
+    this.box = buildBox();
+    this.scene.add(this.box.group);
     this.post = new Post(this.renderer);
     // The overlay has its own simple light (the held item is a lit, see-through block).
     this.overlay.add(new AmbientLight("#ffffff", 1.6));
@@ -282,9 +285,12 @@ export class GameScene {
     this.insetBottom = bottom;
   }
 
-  private frameCamera(): void {
-    const w = this.canvas.clientWidth || window.innerWidth;
-    const h = this.canvas.clientHeight || window.innerHeight;
+  /** Flaps, tape and stamp for the seal and weigh-in; null opens the box. */
+  setSeal(pose: SealPose | null): void {
+    this.box.setSeal(pose);
+  }
+
+  private frameCamera(w = this.canvas.clientWidth || window.innerWidth, h = this.canvas.clientHeight || window.innerHeight): void {
     const usableH = Math.max(120, h - this.insetTop - this.insetBottom);
     // Fit the box's bounding sphere into the usable area.
     const radius = Math.hypot(BOX_W, BOX_H, BOX_D) / 2;
@@ -333,6 +339,42 @@ export class GameScene {
       this.renderer.autoClear = true;
     }
     this.drawCalls = this.renderer.info.render.calls;
+  }
+
+  /**
+   * A clean still of the box at w × h CSS px (no HUD, no aiming aids, full
+   * quality, camera settled), as a data URL. For the no-WebGL2 still and the
+   * result card. Read back in the same task as the render, so the drawing
+   * buffer needs no preserveDrawingBuffer.
+   */
+  captureFrame(w: number, h: number, type = "image/webp", quality = 0.8): string {
+    const ratio = this.renderer.getPixelRatio();
+    const insets = [this.insetTop, this.insetBottom] as const;
+    const aids = [this.ghost.visible, this.hover.visible, this.guides.visible] as const;
+    this.hidePreview();
+    this.insetTop = this.insetBottom = 0;
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    const k = this.camY;
+    const zoom = this.zoom;
+    const dust = this.dust.points.visible;
+    // A little room around the box, and no dust specks frozen in mid-air.
+    this.zoom = 0.85;
+    this.dust.points.visible = false;
+    // Settle the camera at once rather than easing.
+    for (let i = 0; i < 60; i++) this.frameCamera(w, h);
+    this.post.render(this.scene, this.camera, { ao: true, bloom: true });
+    const url = this.canvas.toDataURL(type, quality);
+    this.camY = k;
+    this.zoom = zoom;
+    this.dust.points.visible = dust;
+    [this.insetTop, this.insetBottom] = insets;
+    [this.ghost.visible, this.hover.visible, this.guides.visible] = aids;
+    this.renderer.setPixelRatio(ratio);
+    this.resize();
+    return url;
   }
 
   private applyQuality(q: QualityLevel): void {

@@ -16,6 +16,7 @@ import { Session, type ExportedLog } from "./game/session.ts";
 import { isTap, pinchZoom, stepZoom, type Point } from "./input/gestures.ts";
 import { footprintAt, nextRot, nudge, stickyFootprint, type Cell } from "./input/mapping.ts";
 import { GameScene, webgl2Available } from "./scene/scene.ts";
+import { sealDuration, sealPose, type SealKind } from "./scene/sequences.ts";
 import { DevPanel, saveLog } from "./ui/dev.ts";
 import { h, setText } from "./ui/dom.ts";
 import { Hud } from "./ui/hud.ts";
@@ -30,6 +31,8 @@ const TOUCH_LIFT_PX = 90;
 declare global {
   interface Window {
     __bbLastLog?: ExportedLog;
+    /** Dev only: a clean still of the scene (scripts/still.ts). */
+    __bbCapture?: (w: number, h: number, type?: string, quality?: number) => string;
   }
 }
 
@@ -56,6 +59,10 @@ class App {
   private dragFromTray = false;
   private dragPointer: number | null = null;
   private stampTimer = 0;
+  /** The run was still in the packing phase last frame. */
+  private packing = false;
+  /** The seal and weigh-in playing now (scene/sequences.ts), if any. */
+  private sealSeq: { kind: SealKind; start: number; bannered: boolean } | null = null;
   /** The signed seed for this run; null for a dev practice seed (not submitted). */
   private ticket: Ticket | null = null;
 
@@ -88,6 +95,7 @@ class App {
     this.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
     if (DEV) {
+      window.__bbCapture = (w, h, type?: string, q?: number) => this.scene!.captureFrame(w, h, type, q);
       this.dev = new DevPanel({
         startWithSeed: (seed) => this.showNote(seed, null),
         togglePause: () => {
@@ -166,6 +174,9 @@ class App {
       dimsOf: (iid) => this.dimsFor(iid),
     });
     this.ui.replaceChildren(this.hud.root);
+    this.sealSeq = null;
+    this.packing = true;
+    this.scene!.setSeal(null);
     this.scene!.setHighlight([]);
     this.scene!.sync(session.run, performance.now(), (iid) => session.poseOf(iid));
   }
@@ -301,6 +312,8 @@ class App {
     const s = this.session;
     if (!s) return;
     if (s.run.phase === "unpacking") {
+      // Wait for the flaps to pop back open.
+      if (this.sealSeq) return;
       const iid = this.scene!.pickItem(e.clientX, e.clientY);
       if (iid !== null) this.act(s.remove(iid));
       return;
@@ -435,19 +448,21 @@ class App {
     const s = this.session;
     const scene = this.scene!;
     if (s && this.hud) {
-      const wasPacking = s.run.phase === "packing";
       const t = s.tick();
       t.chats.forEach((c) => {
         const k = s.pile.chats.indexOf(c);
         this.hud!.showChat(chatMessage(c, k, s.pile.seed, s.pile.requests));
       });
 
-      if (wasPacking && s.run.phase !== "packing") this.onSealed(s);
+      // Seen across frames: a tap on Seal changes the phase between them.
+      if (this.packing && s.run.phase !== "packing") this.onSealed(s);
+      this.packing = s.run.phase === "packing";
       if (s.run.phase === "unpacking") {
         scene.setHighlight(s.run.box.placedIds().filter((id) => s.run.box.canRemove(id)));
         scene.sync(s.run, now, (iid) => s.poseOf(iid));
       }
       if (t.finished && !this.stampTimer) this.onFinished(s);
+      this.playSeal(s, now);
 
       this.ensureSelection();
       const d = this.dims();
@@ -477,8 +492,43 @@ class App {
   private onSealed(s: Session): void {
     this.hud!.setPackingControls(false);
     this.scene!.hidePreview();
-    if (s.run.phase === "unpacking") {
-      this.hud!.showBanner(COUNTER.over, UI.overHelp);
+    this.setZoom(1);
+    // Under the limit the run is over this same frame, and onFinished plays the pass.
+    if (s.run.phase === "unpacking") this.startSeal("over");
+  }
+
+  private startSeal(kind: SealKind): void {
+    // A tap on Seal ends the run inside the click, so the frame loop may never
+    // see the packing phase end: hide the packing controls here as well.
+    this.hud!.setPackingControls(false);
+    this.scene!.hidePreview();
+    this.hud!.hideBanner();
+    this.sealSeq = { kind, start: performance.now(), bannered: false };
+  }
+
+  /** Pose the flaps, tape, stamp and dial for the sequence playing now. */
+  private playSeal(s: Session, now: number): void {
+    const hud = this.hud!;
+    const seq = this.sealSeq;
+    if (!seq) {
+      // After "Sobra po": the needle follows the weight down as items come out.
+      if (s.run.phase === "unpacking") hud.dial.follow(s.run.grams, reducedMotion ? 1 : 0.15);
+      return;
+    }
+    const t = now - seq.start;
+    const pose = sealPose(seq.kind, t, reducedMotion);
+    this.scene!.setSeal(pose);
+    if (pose.dial) hud.dial.set(s.run.grams, pose.needle);
+    if (pose.banner && !seq.bannered) {
+      seq.bannered = true;
+      // Low on the screen, clear of the stamp on the lid.
+      if (seq.kind === "over") hud.showBanner(COUNTER.over, UI.overHelp, true);
+      else hud.showBanner(seq.kind === "pass" ? COUNTER.under : COUNTER.still, "", true);
+    }
+    // The over sequence hands the box back for the unpack; the others hold their last pose.
+    if (seq.kind === "over" && t >= sealDuration("over", reducedMotion)) {
+      this.scene!.setSeal(null);
+      this.sealSeq = null;
     }
   }
 
@@ -489,10 +539,11 @@ class App {
     this.scene!.setHighlight([]);
     this.scene!.sync(s.run, performance.now(), (iid) => s.poseOf(iid));
     const under = log.result.grams <= LIMIT_GRAMS;
-    if (under) this.hud!.showBanner(COUNTER.under);
+    const kind: SealKind = under ? "pass" : "fail";
+    this.startSeal(kind);
     const ticket = this.ticket;
     this.ticket = null;
-    // Submit while the stamp banner shows; the server's numbers replace the local ones.
+    // Submit while the sequence plays; the server's numbers replace the local ones.
     const submitOnce = (): Promise<SubmitResult> | null => (ticket ? submitRun(ticket, log.events) : null);
     const first = submitOnce();
     this.stampTimer = window.setTimeout(() => {
@@ -533,7 +584,8 @@ class App {
       });
       show(log.result);
       void first?.then(settle);
-    }, under ? 1400 : 800);
+      // A beat on the finished box before the result comes up over it.
+    }, sealDuration(kind, reducedMotion) + (under ? 700 : 500));
   }
 }
 
