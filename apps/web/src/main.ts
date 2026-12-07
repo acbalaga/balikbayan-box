@@ -409,10 +409,12 @@ class App {
       case "ArrowDown":
         move(0, 1);
         break;
-      case "r":
-      case "R":
+      case "e":
+      case "E":
         this.rotate();
         break;
+      case "r":
+      case "R":
       case "t":
       case "T":
         this.toggleTip();

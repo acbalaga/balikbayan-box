@@ -100,7 +100,7 @@ test("drag from the tray drops on the box, release over the tray cancels, and ro
   await page.mouse.move(card.x + 20, card.y + 20);
   await page.mouse.down();
   await page.mouse.move(vp.width / 2, vp.height * 0.45, { steps: 6 });
-  await page.keyboard.press("r"); // rotate mid-drag
+  await page.keyboard.press("e"); // rotate mid-drag
   await page.mouse.up();
   await expect.poll(placed).toBeGreaterThan(0);
 });
