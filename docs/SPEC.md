@@ -191,7 +191,7 @@ The design holds nothing worth stealing and trusts nothing the browser sends: no
 
 - **Loading:** the landing scene and the sala render first (under 600 KB). Item geometry and shader variants load in the background while Nanay's note is on screen.
 - **Caching:** static assets get hashed filenames with year-long cache headers; the result page and OG image are cached at the edge after first render.
-- **Controls:** touch first (drag, tap to rotate), with mouse and keyboard on desktop (arrow keys move, R rotates, Space drops).
+- **Controls:** touch first (drag, tap to rotate), with mouse and keyboard on desktop (arrow keys move, E rotates, R tips the item on its side, Space drops, 1 to 3 pick from the tray, L leaves an item; key hints show on the buttons on desktop only).
 - **Reduced motion:** honours the system setting. Camera moves become cuts, dust and squash animations switch off.
 - **Readability:** UI text at 16 px minimum, contrast at WCAG AA, and the scale and fill read as numbers too, not only as a needle or colour.
 - **Screen readers:** the result page has a text summary of the run; the game canvas itself is labelled as a game.

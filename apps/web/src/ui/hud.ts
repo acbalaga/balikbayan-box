@@ -72,9 +72,11 @@ export class Hud {
 
   constructor(private readonly handlers: HudHandlers) {
     this.scaleBox = h("div", { class: "stat" }, h("span", { class: "stat-label", text: UI.scale }), this.scale);
-    this.rotateBtn = h("button", { class: "btn", text: `\u21bb ${UI.rotate}`, attrs: { "aria-label": "Rotate (R)" }, on: { click: () => handlers.onRotate() } });
-    this.tipBtn = h("button", { class: "btn", text: UI.tip, attrs: { "aria-label": "Tip on its side (T)" }, on: { click: () => handlers.onTip() } });
-    this.dropBtn = h("button", { class: "btn btn-primary", text: UI.drop, attrs: { "aria-label": "Drop (Space)" }, on: { click: () => handlers.onDrop() } });
+    // Key hints show only where there is a keyboard and a mouse (CSS: hover and fine pointer).
+    const key = (k: string) => h("kbd", { class: "key", text: k, attrs: { "aria-hidden": "true" } });
+    this.rotateBtn = h("button", { class: "btn", attrs: { "aria-label": "Rotate (E)", "aria-keyshortcuts": "E" }, on: { click: () => handlers.onRotate() } }, h("span", { text: `\u21bb ${UI.rotate}` }), key("E"));
+    this.tipBtn = h("button", { class: "btn", attrs: { "aria-label": "Tip on its side (R)", "aria-keyshortcuts": "R" }, on: { click: () => handlers.onTip() } }, h("span", { text: UI.tip }), key("R"));
+    this.dropBtn = h("button", { class: "btn btn-primary", attrs: { "aria-label": "Drop (Space)", "aria-keyshortcuts": "Space" }, on: { click: () => handlers.onDrop() } }, h("span", { text: UI.drop }), key("Space"));
     this.sealBtn = h("button", { class: "btn btn-seal", text: UI.seal, on: { click: () => this.sealClick() } });
     this.actions = h("div", { class: "actions" }, this.rotateBtn, this.tipBtn, this.dropBtn, this.sealBtn);
     this.chip = h(
@@ -204,11 +206,11 @@ export class Hud {
       `|${selected}|${run.grams > LIMIT_GRAMS}`;
     if (trayKey !== this.trayKey) {
       this.trayKey = trayKey;
-      this.tray.replaceChildren(...tray.map((item) => this.card(item, item.iid === selected, run.grams)));
+      this.tray.replaceChildren(...tray.map((item, i) => this.card(item, i, item.iid === selected, run.grams)));
     }
   }
 
-  private card(item: PileItem, selected: boolean, grams: number): HTMLElement {
+  private card(item: PileItem, index: number, selected: boolean, grams: number): HTMLElement {
     const cat = catalogById(item.itemId);
     const d = this.handlers.dimsOf(item.iid);
     const heavy = grams + item.grams > LIMIT_GRAMS;
@@ -231,6 +233,7 @@ export class Hud {
         on: { pointerdown: (e) => this.handlers.onTrayDown(item.iid, e) },
       },
       swatch,
+      h("kbd", { class: "key key-card", text: String(index + 1), attrs: { "aria-hidden": "true" } }),
       icon,
       h(
         "span",
@@ -241,7 +244,7 @@ export class Hud {
       h("button", {
         class: "leave",
         text: UI.leave,
-        attrs: { "aria-label": `Leave ${name} behind` },
+        attrs: { "aria-label": `Leave ${name} behind`, title: "Leave behind (L)" },
         on: {
           pointerdown: (e) => e.stopPropagation(),
           click: (e) => {

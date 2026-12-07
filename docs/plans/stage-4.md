@@ -169,3 +169,9 @@ Numbers: 41 draw calls at full quality with items in play, 35 at level 3 (limit 
 - **Not built:** the box flexing as weight goes in (left out of this milestone's list).
 
 Numbers: JS 174.6 KB gzipped (was 172.0), first load 802 KB with the still. Tape and stamp add 2 draw calls only while visible. Unit tests: core 81, web 55, worker 40. Browser tests: 14 passed, 4 skipped (touch on desktop, as before).
+
+## Feedback fix: desktop keyboard shortcuts
+
+- Keys remapped at Fred's request: E rotates, R tips the item on its side (T still works), Space or Enter drops, 1 to 3 pick from the tray, L leaves the picked item.
+- Buttons and tray cards show key hints (`<kbd>`) only under `(hover: hover) and (pointer: fine)`, so phones and tablets never see them. Buttons carry `aria-keyshortcuts`.
+- Spec Controls line updated to match.
