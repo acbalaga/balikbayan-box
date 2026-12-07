@@ -15,6 +15,7 @@ import {
 } from "../src/constants.ts";
 import { generatePile, pileFingerprint, type Pile } from "../src/generator.ts";
 import { Rng } from "../src/prng.ts";
+import { LOCATION_IDS, locationOf } from "../src/location.ts";
 
 function randomSeeds(n: number, metaSeed: number): number[] {
   const rng = new Rng(metaSeed);
@@ -99,6 +100,19 @@ describe("generatePile", () => {
     }
     expect(prints.size).toBe(1000);
   }, 30_000);
+
+  it("keeps every city inside the bands, 1,000 distinct piles each", () => {
+    const byLoc = new Map<string, Set<string>>(LOCATION_IDS.map((l) => [l, new Set()]));
+    const rng = new Rng(4242);
+    while ([...byLoc.values()].some((s) => s.size < 1000)) {
+      const seed = rng.nextU32();
+      const prints = byLoc.get(locationOf(seed))!;
+      if (prints.size >= 1000) continue;
+      const p = generatePile(seed);
+      checkInvariants(p);
+      prints.add(pileFingerprint(p));
+    }
+  }, 120_000);
 
   it("holds every invariant across 10,000 seeds", () => {
     for (const seed of randomSeeds(10_000, 7)) checkInvariants(generatePile(seed));

@@ -217,6 +217,72 @@ const DEFS: Record<string, (id: string) => Spec[]> = {
     { family: "ball", box: [2.5, 0.65, 0.75, 3, 1.15, 1.25], style: s("#d0302a", "#7a1a16", "#ffffff", undefined, P.ball.apple) },
   ],
   "toilet-paper-24": (id) => [{ family: "can", box: whole(id), n: [4, 2, 3], style: s("#fbfaf6", "#e9e6dc", "#ffffff", undefined, P.can.roll) }],
+
+  // ---- Dubai (local)
+  "dates-box": (id) => [{ family: "carton", box: whole(id), style: s("#5a2e1a", "#d8b45a", "#d8b45a", "TAMIS DATES", P.carton.lid) }],
+  pistachios: (id) => [{ family: "pouch", box: whole(id), style: s("#7fa04a", "#f4efe0", "#ffffff", "PISTA PISTA", P.pouch.print) }],
+  "cardamom-coffee-2": (id) => [{ family: "can", box: whole(id), n: [2, 1, 1], style: s("#2d5a4a", "#d8b45a", "#f4efe0", "GAHWA PO", P.can.twoTone) }],
+  "tea-glasses": (id) => [{ family: "carton", box: whole(id), style: s("#8a1f2a", "#e9c46a", "#e9c46a", "TSAA MUNA", P.carton.window) }],
+  "oud-perfume": (id) => [{ family: "carton", box: whole(id), style: s("#2a1a3a", "#d8b45a", "#d8b45a", "BANGO ARABIA", P.carton.split) }],
+  "camel-milk-chocolate": (id) => [{ family: "carton", box: whole(id), style: s("#c79a5a", "#3a2414", "#3a2414", "KAMELYO", P.carton.band) }],
+  "jewelry-box": (id) => [{ family: "carton", box: whole(id), inset: 0.08, style: s("#7a1426", "#e0b84a", "#ffffff", undefined, P.carton.lid) }],
+  "brass-lantern": (id) => [{ family: "drum", box: whole(id), style: s("#b8893a", "#5a3b1a", "#ffffff", undefined, P.drum.steel) }],
+  // Stand-in until milestone 2 gives it a rolled shape.
+  "rolled-rug": (id) => [{ family: "cloth", box: whole(id), style: s("#8a2a2a", "#e0b060", "#ffffff", undefined, P.cloth.stripes) }],
+  "camel-plushie": () => [
+    { family: "ball", box: [0, 0, 0.2, 2.2, 1.5, 1.8], style: s("#c8955a", "#8a5a2a", "#2a1a10", undefined, P.ball.plush) },
+    { family: "ball", box: [2.1, 1.1, 0.6, 3, 2, 1.4], style: s("#c8955a", "#8a5a2a", "#2a1a10", undefined, P.ball.plush) },
+  ],
+
+  // ---- Milan (local)
+  "chocolate-bars-10": (id) => [{ family: "carton", box: whole(id), n: [1, 2, 1], style: s("#5a2a1a", "#e8d4a0", "#e8d4a0", "TSOKOLATE", P.carton.sash) }],
+  "olive-oil-tin": (id) => [{ family: "tin", box: whole(id), inset: 0.04, style: s("#3f6b2a", "#e0c050", "#f4efe0", "OLIBO") }],
+  "dried-pasta-5": (id) => [{ family: "pouch", box: whole(id), n: [1, 1, 2], style: s("#f4e2b0", "#2a56a0", "#2a56a0", "PASTA NA", P.pouch.clear) }],
+  "butter-biscuits": (id) => [{ family: "carton", box: whole(id), style: s("#f2e4c4", "#b8202a", "#b8202a", "BISKWIT", P.carton.band) }],
+  "hard-cheese": (id) => [{ family: "pouch", box: whole(id), style: s("#f0c84a", "#e8d8a0", "#ffffff", undefined, P.pouch.clear) }],
+  "wool-scarves-3": (id) => [
+    { family: "cloth", box: whole(id), n: [1, 3, 1], style: [s("#a8262e", "#7a1a20", "#ffffff"), s("#8d9197", "#6a6e74", "#ffffff"), s("#263c63", "#1a2a47", "#ffffff")] },
+  ],
+  "moka-pot": (id) => [{ family: "drum", box: whole(id), style: s("#c9ccd1", "#222225", "#222225", undefined, P.drum.steel) }],
+  "winter-boots": (id) => [{ family: "carton", box: whole(id), style: s("#6a4a2a", "#2a2018", "#f4efe0", "LAMIG PROOF", P.carton.lid) }],
+  "souvenir-mugs-6": (id) => [{ family: "carton", box: whole(id), style: s("#c8a878", "#2a2018", "#2a2018", "MARUPOK", P.carton.kraft) }],
+  "tower-model": () => [
+    { family: "carton", box: [0, 0, 0, 2, 0.4, 2], style: s("#e8e0cc", "#e8e0cc", "#ffffff", undefined, P.carton.shell) },
+    { family: "carton", box: [0.4, 0.4, 0.4, 1.6, 3, 1.6], style: s("#e8e0cc", "#e8e0cc", "#ffffff", undefined, P.carton.shell) },
+    { family: "carton", box: [0.6, 3, 0.6, 1.4, 4.4, 1.4], style: s("#e8e0cc", "#e8e0cc", "#ffffff", undefined, P.carton.shell) },
+    { family: "carton", box: [0.75, 4.4, 0.75, 1.25, 5, 1.25], style: s("#e8e0cc", "#e8e0cc", "#ffffff", undefined, P.carton.shell) },
+  ],
+
+  // ---- Tokyo (local)
+  "cup-noodles-12": (id) => [{ family: "can", box: whole(id), n: [3, 2, 2], style: s("#f4f1ea", "#d2262f", "#d2262f", "HIGOP NA", P.can.twoTone) }],
+  "rice-crackers": (id) => [{ family: "can", box: whole(id), style: s("#b8202a", "#e8c76a", "#f6efe0", "MALUTONG", P.can.printedLid) }],
+  "green-tea-3": (id) => [{ family: "can", box: whole(id), n: [3, 1, 1], style: s("#3f7a3a", "#e8e0c0", "#f4efe0", "BERDE TSAA") }],
+  "curry-roux-6": (id) => [{ family: "carton", box: whole(id), n: [3, 1, 2], inset: 0.02, style: s("#e8b42a", "#b8202a", "#b8202a", "KARI-KARI", P.carton.band) }],
+  "matcha-cookies": (id) => [{ family: "carton", box: whole(id), style: s("#7aa04a", "#f4efe0", "#f4efe0", "BERDENG KUKI", P.carton.sash) }],
+  "bento-set": (id) => [{ family: "carton", box: whole(id), style: s("#1f1f22", "#b8202a", "#ffffff", undefined, P.carton.lid) }],
+  "mascot-plushie": (id) => [{ family: "ball", box: whole(id), style: s("#f4f0e8", "#e05a6a", "#2a1a10", undefined, P.ball.plush) }],
+  "fancy-rice-cooker": (id) => [{ family: "drum", box: whole(id), style: s("#f2f2f0", "#2a2a2e", "#2a2a2e", "SAING PRO", P.drum.gloss) }],
+  "heated-table-blanket": (id) => [{ family: "cloth", box: whole(id), n: [1, 2, 1], style: s("#c84a3a", "#7a2a20", "#ffffff", undefined, P.cloth.quilted) }],
+  "waving-cat": () => [
+    { family: "ball", box: [0, 0, 0, 2, 1.9, 2], style: s("#f8f4ec", "#d8262f", "#2a1a10", undefined, P.ball.plush) },
+    { family: "ball", box: [0.3, 1.8, 0.3, 1.7, 3, 1.7], style: s("#f8f4ec", "#d8262f", "#2a1a10", undefined, P.ball.plush) },
+  ],
+
+  // ---- Los Angeles (local)
+  "protein-tub": (id) => [{ family: "drum", box: whole(id), style: s("#1f1f22", "#e8c030", "#e8c030", "BUFF NA", P.drum.gloss) }],
+  "beef-jerky-4": (id) => [{ family: "pouch", box: whole(id), n: [2, 1, 2], style: s("#7a3a1a", "#e8a030", "#f4efe0", "TAPA-TAPA", P.pouch.print) }],
+  "mac-cheese-12": (id) => [{ family: "carton", box: whole(id), n: [3, 2, 2], inset: 0.02, style: s("#2a5ab8", "#f2c230", "#f2c230", "MAC N KESO", P.carton.band) }],
+  "nuts-jug": (id) => [{ family: "jar", box: whole(id), style: s("#c89a5a", "#1f4fa0", "#ffffff", "MANI JUMBO", P.jar.filled) }],
+  "college-hoodie": (id) => [{ family: "cloth", box: whole(id), style: s("#8a1f2a", "#e8e0cc", "#ffffff") }],
+  "pb-cups-bag": (id) => [{ family: "pouch", box: whole(id), style: s("#f08a24", "#4a2515", "#4a2515", "MANI TSOKO", P.pouch.print) }],
+  "pain-relief-bottle": (id) => [{ family: "bottle", box: whole(id), style: s("#f4f1ea", "#c4262e", "#c4262e", "SAKIT ULO") }],
+  "air-fryer": (id) => [{ family: "drum", box: whole(id), style: s("#2a2a2c", "#9a9a9a", "#ffffff", undefined, P.drum.gloss) }],
+  "coffee-maker": () => [
+    { family: "carton", box: [0, 0, 0, 2, 0.6, 2], style: s("#2b2b2e", "#c9ccd1", "#ffffff", undefined, P.carton.shell) },
+    { family: "jar", box: [0.2, 0.6, 0.2, 1.8, 2.3, 1.8], style: s("#cfe6ea", "#1e1e20", "#ffffff", undefined, P.jar.empty) },
+    { family: "carton", box: [0, 2.3, 0, 2, 3, 2], style: s("#2b2b2e", "#c9ccd1", "#ffffff", undefined, P.carton.shell) },
+  ],
+  "giant-teddy": (id) => [{ family: "pouch", box: whole(id), style: s("#a8723a", "#ffffff", "#ffffff", undefined, P.pouch.clear) }],
 };
 
 const LOOKS = new Map<string, Look>();

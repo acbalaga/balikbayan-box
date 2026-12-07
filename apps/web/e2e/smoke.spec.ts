@@ -138,7 +138,7 @@ test("tapping the picked card turns it, and zoom buttons zoom", async ({ page })
 
 test("touch: drag a card in with one finger, rotate with a second, pinch to zoom", async ({ page, browserName }, info) => {
   test.skip(info.project.name !== "phone" || browserName !== "chromium", "touch via CDP on the phone project");
-  await page.goto("/?dev&q=5&seed=777");
+  await page.goto("/?dev&q=5&seed=778");
   await page.getByRole("button", { name: /Free Pack/ }).tap();
   await page.getByRole("button", { name: "Start packing" }).tap();
   const cdp = await page.context().newCDPSession(page);

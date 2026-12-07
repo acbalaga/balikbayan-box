@@ -84,6 +84,7 @@ body { touch-action: none; -webkit-user-select: none; user-select: none; overscr
 .note-hand { font-family: var(--font-hand); font-size: 1.3rem; line-height: 1.35; }
 .note-list { padding-left: 1.4rem; }
 .note-sign { text-align: right; }
+.note-place { margin: 0 0 0.4rem; font-family: var(--font-label); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
 
 .result-title { font-family: var(--font-stencil); font-weight: 800; font-size: 2.4rem; line-height: 1.05; text-transform: uppercase; margin: 0; }
 .result-score { margin: 0.25rem 0 1rem; }

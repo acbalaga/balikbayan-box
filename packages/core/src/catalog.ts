@@ -4,7 +4,11 @@
  * Grams are the base weight before the seeded ±10% variation.
  * `draw` is the relative draw weight within the tier.
  * `tip` marks items that may be laid on their side.
+ * `location` is null for the shared pasalubong core; local items belong to
+ * one overseas location and only show up in that location's piles.
  */
+
+import type { LocationId } from "./location.ts";
 
 export type Tier = "staple" | "comfort" | "awkward" | "wildcard";
 
@@ -18,6 +22,7 @@ export interface CatalogItem {
   readonly grams: number;
   readonly tip: boolean;
   readonly draw: number;
+  readonly location: LocationId | null;
 }
 
 /** Share of a pile by item count, as integer weights. */
@@ -32,8 +37,13 @@ export const TIERS: readonly Tier[] = ["staple", "comfort", "awkward", "wildcard
 
 type Row = [id: string, name: string, w: number, d: number, h: number, grams: number, tip: boolean, draw?: number];
 
-function rows(tier: Tier, list: Row[]): CatalogItem[] {
-  return list.map(([id, name, w, d, h, grams, tip, draw = 10]) => ({ id, name, tier, w, d, h, grams, tip, draw }));
+function rows(tier: Tier, list: Row[], location: LocationId | null = null): CatalogItem[] {
+  return list.map(([id, name, w, d, h, grams, tip, draw = 10]) => ({ id, name, tier, w, d, h, grams, tip, draw, location }));
+}
+
+/** About 10 local items per location, across all four tiers. */
+function local(location: LocationId, byTier: Record<Tier, Row[]>): CatalogItem[] {
+  return TIERS.flatMap((tier) => rows(tier, byTier[tier], location));
 }
 
 export const CATALOG: readonly CatalogItem[] = Object.freeze([
@@ -105,7 +115,84 @@ export const CATALOG: readonly CatalogItem[] = Object.freeze([
     ["lechon-plushie", "Lechon plushie", 3, 2, 2, 450, false],
     ["toilet-paper-24", "Toilet paper, 24 rolls", 4, 3, 2, 1100, true],
   ]),
+  ...local("dubai", {
+    staple: [
+      ["dates-box", "Dates, gift box", 3, 2, 1, 1000, true],
+      ["pistachios", "Pistachios, big bag", 2, 2, 1, 800, true],
+      ["cardamom-coffee-2", "Cardamom coffee, 2 tins", 2, 1, 2, 500, true],
+    ],
+    comfort: [
+      ["tea-glasses", "Tea glass set", 3, 2, 1, 900, false],
+      ["oud-perfume", "Oud perfume set", 2, 2, 1, 700, true],
+      ["camel-milk-chocolate", "Camel milk chocolate", 3, 1, 1, 300, true],
+      ["jewelry-box", "Gold-look jewelry box", 1, 1, 1, 300, false, 6],
+    ],
+    awkward: [
+      ["brass-lantern", "Brass lantern", 2, 2, 3, 1400, false],
+      ["rolled-rug", "Rolled rug", 6, 2, 2, 3000, true],
+    ],
+    wildcard: [["camel-plushie", "Camel plushie", 3, 2, 2, 500, false]],
+  }),
+  ...local("milan", {
+    staple: [
+      ["chocolate-bars-10", "Chocolate bars, 10-pack", 3, 2, 1, 1000, true],
+      ["olive-oil-tin", "Olive oil tin", 1, 1, 3, 1000, false],
+      ["dried-pasta-5", "Dried pasta, 5 bags", 3, 2, 1, 2500, true],
+      ["butter-biscuits", "Butter biscuits, box", 3, 2, 1, 500, true],
+    ],
+    comfort: [
+      ["hard-cheese", "Hard cheese, vacuum-packed", 2, 1, 1, 1000, true],
+      ["wool-scarves-3", "Wool scarves, 3", 3, 2, 1, 450, true],
+      ["moka-pot", "Stovetop coffee pot", 1, 1, 2, 600, false],
+    ],
+    awkward: [
+      ["winter-boots", "Winter boots, boxed", 3, 2, 2, 1600, true],
+      ["souvenir-mugs-6", "Souvenir mugs, 6", 3, 2, 2, 2000, true],
+    ],
+    wildcard: [["tower-model", "Landmark tower model", 2, 2, 5, 800, true]],
+  }),
+  ...local("tokyo", {
+    staple: [
+      ["cup-noodles-12", "Cup noodles, 12", 3, 2, 2, 1000, true],
+      ["rice-crackers", "Rice crackers tin", 2, 2, 1, 500, false],
+      ["green-tea-3", "Green tea, 3 tins", 3, 1, 1, 400, true],
+      ["curry-roux-6", "Curry roux, 6 boxes", 3, 2, 1, 1300, true],
+    ],
+    comfort: [
+      ["matcha-cookies", "Matcha cookies, box", 3, 2, 1, 500, true],
+      ["bento-set", "Bento box set", 2, 2, 1, 600, true],
+      ["mascot-plushie", "Mascot plushie", 2, 2, 2, 300, false],
+    ],
+    awkward: [
+      ["fancy-rice-cooker", "Fancy rice cooker", 3, 3, 3, 4000, false],
+      ["heated-table-blanket", "Heated table blanket", 4, 3, 2, 2500, true],
+    ],
+    wildcard: [["waving-cat", "Waving cat figure", 2, 2, 3, 1200, false]],
+  }),
+  ...local("la", {
+    staple: [
+      ["protein-tub", "Protein powder tub", 2, 2, 2, 2300, false],
+      ["beef-jerky-4", "Beef jerky, 4 bags", 2, 2, 1, 450, true],
+      ["mac-cheese-12", "Mac and cheese, 12 boxes", 3, 2, 2, 2500, true],
+      ["nuts-jug", "Mixed nuts, warehouse jug", 2, 2, 2, 1100, false],
+    ],
+    comfort: [
+      ["college-hoodie", "Hoodie, college-style", 3, 2, 1, 700, true],
+      ["pb-cups-bag", "Peanut butter cups, bulk bag", 3, 2, 1, 1300, true],
+      ["pain-relief-bottle", "Pain relief tablets, giant bottle", 1, 1, 1, 400, false, 6],
+    ],
+    awkward: [
+      ["air-fryer", "Air fryer", 3, 3, 3, 4500, false],
+      ["coffee-maker", "Coffee maker", 2, 2, 3, 2000, false],
+    ],
+    wildcard: [["giant-teddy", "Giant teddy bear, vacuum-packed", 4, 3, 2, 1200, true]],
+  }),
 ]);
+
+/** Items a run at this location can draw: the shared core plus its own local items. */
+export function catalogFor(location: LocationId): readonly CatalogItem[] {
+  return CATALOG.filter((i) => i.location === null || i.location === location);
+}
 
 const BY_ID = new Map(CATALOG.map((item) => [item.id, item]));
 

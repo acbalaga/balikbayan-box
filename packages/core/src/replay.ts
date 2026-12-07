@@ -6,6 +6,7 @@
 
 import { catalogById } from "./catalog.ts";
 import { LIMIT_GRAMS, MIN_RUN_MS, PACK_MS, TRAY_SIZE, UNPACK_MS } from "./constants.ts";
+import type { LocationId } from "./location.ts";
 import { generatePile, type Chat, type Pile, type PileItem, type Request } from "./generator.ts";
 import { Grid, orientedDims, type Rot } from "./grid.ts";
 import { computeScore, fillPercent, pickTitle, type TitleKey } from "./score.ts";
@@ -29,6 +30,8 @@ export interface ActiveRequest extends Request {
 
 export interface RunResult {
   readonly seed: number;
+  /** From the seed, never from the client. */
+  readonly location: LocationId;
   readonly filledCells: number;
   readonly fillPercent: number;
   readonly grams: number;
@@ -220,6 +223,7 @@ export class Run {
     };
     return {
       seed: this.pile.seed,
+      location: this.pile.location,
       filledCells: input.filledCells,
       fillPercent: fillPercent(input.filledCells),
       grams: input.grams,

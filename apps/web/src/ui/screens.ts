@@ -1,5 +1,5 @@
 /** Full-screen panels: start, Nanay's note, result, and the no-WebGL2 note. */
-import { LIMIT_GRAMS, type Pile, type RunResult } from "@balikbayan/core";
+import { LIMIT_GRAMS, locationById, type Pile, type RunResult } from "@balikbayan/core";
 import { NOTE_GREETING, NOTE_SIGNOFF, requestLine, titleText, UI } from "../copy.ts";
 import { clock, h, kg } from "./dom.ts";
 
@@ -18,6 +18,7 @@ export function noteScreen(pile: Pile, onStart: () => void): HTMLElement {
   return h(
     "section",
     { class: "panel note", attrs: { "aria-label": "Nanay's list" } },
+    h("p", { class: "note-place", text: `Packing in ${locationById(pile.location).city}` }),
     h("p", { class: "note-hand", text: NOTE_GREETING }),
     h("ol", { class: "note-list" }, ...pile.requests.map((r) => h("li", { class: "note-hand", text: requestLine(r) }))),
     h("p", { class: "note-hand note-sign", text: NOTE_SIGNOFF }),
@@ -27,6 +28,7 @@ export function noteScreen(pile: Pile, onStart: () => void): HTMLElement {
 
 export function resultScreen(r: RunResult, onAgain: () => void, extra: HTMLElement | null): HTMLElement {
   const rows: [string, string][] = [
+    ["Packed in", locationById(r.location).city],
     ["Weight", `${kg(r.grams)} kg / ${kg(LIMIT_GRAMS)} kg`],
     ["Fill", `${r.fillPercent}%`],
     ["Requests met", `${r.requestsMet} of ${r.requestsTotal}`],
