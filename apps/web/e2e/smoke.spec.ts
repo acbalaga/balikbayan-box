@@ -187,3 +187,21 @@ test("without WebGL2 the page shows a note instead of a broken canvas", async ({
   await expect(page.getByText(/needs WebGL2/)).toBeVisible();
   await expect(page.locator("canvas#game")).toHaveCount(0);
 });
+
+test("full quality (post-processing, AO, bloom, dust) compiles cleanly and stays under 100 draw calls", async ({ page }) => {
+  const errors = collectErrors(page);
+  // ?q=0 pins the top quality level, so the slow CI renderer can't step it down.
+  await page.goto("/?dev&q=0&seed=777");
+  await page.getByRole("button", { name: /Free Pack/ }).click();
+  await page.getByRole("button", { name: "Start packing" }).click();
+  for (let k = 0; k < 4; k++) {
+    await page.keyboard.press(String(1 + (k % 3)));
+    await page.keyboard.press(" ");
+  }
+  const dev = await page.locator("#dev-calls").textContent();
+  expect(dev).toContain("q0 full");
+  const calls = Number(dev!.split(" ")[0]);
+  expect(calls).toBeGreaterThan(0);
+  expect(calls).toBeLessThan(100);
+  expect(errors).toEqual([]);
+});

@@ -49,6 +49,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper)
 body { touch-action: none; -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
 #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 #game.shake { animation: shake 0.25s; }
+/* Soft vignette over the scene, under the UI. CSS, so it costs no shader time. */
+#vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 85% 80% at 50% 48%, transparent 55%, rgba(30, 16, 6, 0.38) 100%); }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 #ui { position: fixed; inset: 0; pointer-events: none; }
 #ui > * { pointer-events: auto; }

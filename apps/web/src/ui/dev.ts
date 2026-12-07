@@ -82,10 +82,10 @@ export class DevPanel {
     this.root = h("aside", { class: "dev", attrs: { "aria-label": "Playtest tools" } }, toggle, body);
   }
 
-  frame(now: number, drawCalls: number): void {
+  frame(now: number, drawCalls: number, quality = ""): void {
     if (this.last) this.frameMs = this.frameMs * 0.9 + (now - this.last) * 0.1;
     this.last = now;
-    setText(this.calls, `${drawCalls} · ${this.frameMs.toFixed(1)} ms/frame`);
+    setText(this.calls, `${drawCalls} · ${this.frameMs.toFixed(1)} ms/frame${quality ? ` · ${quality}` : ""}`);
   }
 
   setPile(seed: number): void {

@@ -62,6 +62,7 @@ class App {
   start(): void {
     if (!webgl2Available()) {
       this.canvas.remove();
+      document.getElementById("vignette")?.remove();
       this.ui.replaceChildren(noWebglScreen());
       return;
     }
@@ -469,7 +470,7 @@ class App {
       scene.setInsets(0, 0);
     }
     scene.render(now);
-    this.dev?.frame(now, scene.drawCalls);
+    this.dev?.frame(now, scene.drawCalls, `q${scene.quality.index} ${scene.quality.current.name}`);
     requestAnimationFrame((t) => this.frame(t));
   }
 

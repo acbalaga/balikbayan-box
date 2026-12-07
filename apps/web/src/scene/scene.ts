@@ -4,6 +4,8 @@
  */
 import {
   ACESFilmicToneMapping,
+  AmbientLight,
+  DirectionalLight,
   BoxGeometry,
   BufferGeometry,
   Color,
@@ -26,6 +28,9 @@ import {
 import { BOX_D, BOX_H, BOX_W, type Dims, type Run, type Tier } from "@balikbayan/core";
 import { cellToWorld, worldToGrid } from "../input/mapping.ts";
 import { buildBox } from "./box.ts";
+import { buildDust, type Dust } from "./dust.ts";
+import { Post } from "./post.ts";
+import { pinnedLevel, QualityController, type QualityLevel } from "./quality.ts";
 import { buildSala, type Sala } from "./sala.ts";
 import { ItemLayer, type PoseOf } from "./items/instanced.ts";
 import { markAtlas } from "./items/labels.ts";
@@ -51,6 +56,12 @@ export function webgl2Available(): boolean {
 export class GameScene {
   readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
+  /**
+   * Aiming aids (held item, landing ghost, guide lines) draw after
+   * post-processing, straight to the screen and on top, so tone mapping, AO and
+   * bloom never wash out the green and red cues.
+   */
+  private readonly overlay = new Scene();
   private readonly camera = new PerspectiveCamera(40, 1, 0.1, 200);
   private readonly items: ItemLayer;
   private readonly ghost: Mesh;
@@ -72,6 +83,11 @@ export class GameScene {
   private run: Run | null = null;
   drawCalls = 0;
   private readonly sala: Sala;
+  private readonly post: Post;
+  private readonly dust: Dust;
+  readonly quality: QualityController;
+  private readonly basePixelRatio = Math.min(window.devicePixelRatio, 2);
+  private lastFrame = 0;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -79,7 +95,9 @@ export class GameScene {
   ) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     this.renderer.outputColorSpace = SRGBColorSpace;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(this.basePixelRatio);
+    // Draw calls are summed over the scene and the post passes each frame.
+    this.renderer.info.autoReset = false;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
     this.renderer.toneMapping = ACESFilmicToneMapping;
@@ -87,6 +105,17 @@ export class GameScene {
 
     this.sala = buildSala(this.scene);
     this.scene.add(buildBox());
+    this.post = new Post(this.renderer);
+    // The overlay has its own simple light (the held item is a lit, see-through block).
+    this.overlay.add(new AmbientLight("#ffffff", 1.6));
+    const key = new DirectionalLight("#ffffff", 1.4);
+    key.position.set(-2, 6, 4);
+    this.overlay.add(key);
+    this.quality = new QualityController({}, pinnedLevel(location.search));
+    // Dust in the sun beam; off with reduced motion (spec) and on low power.
+    this.dust = buildDust();
+    this.dust.points.visible = !reducedMotion;
+    this.scene.add(this.dust.points);
 
     // Items: one instanced mesh per shape family (items/instanced.ts).
     this.items = new ItemLayer(markAtlas(), reducedMotion);
@@ -110,7 +139,7 @@ export class GameScene {
     this.ghostEdges.renderOrder = 10;
     this.ghost.add(this.ghostEdges);
     this.ghost.visible = false;
-    this.scene.add(this.ghost);
+    this.overlay.add(this.ghost);
 
     // The held item floats just above the rim, right where the player is aiming.
     // See-through with a dark outline: clearly "in hand", and the landing spot shows through it.
@@ -118,7 +147,7 @@ export class GameScene {
     this.hover = new Mesh(new BoxGeometry(1, 1, 1), this.hoverMat);
     this.hover.add(new LineSegments(new EdgesGeometry(new BoxGeometry(1, 1, 1)), new LineBasicMaterial({ color: "#2b1d12" })));
     this.hover.visible = false;
-    this.scene.add(this.hover);
+    this.overlay.add(this.hover);
 
     // Four corner lines from the floating item down to where it will land.
     const gg = new BufferGeometry();
@@ -126,8 +155,9 @@ export class GameScene {
     this.guides = new LineSegments(gg, new LineBasicMaterial({ color: "#2b1d12" }));
     this.guides.visible = false;
     this.guides.frustumCulled = false;
-    this.scene.add(this.guides);
+    this.overlay.add(this.guides);
 
+    this.applyQuality(this.quality.current);
     this.resize();
   }
 
@@ -157,7 +187,9 @@ export class GameScene {
     const was = meshes.map((m) => m.visible);
     meshes.forEach((m) => (m.visible = true));
     try {
-      await this.renderer.compileAsync(this.scene, this.camera);
+      // Compile for the post-processing target (the usual path) and its passes.
+      await this.post.compile(this.scene, this.camera);
+      await this.renderer.compileAsync(this.overlay, this.camera);
     } finally {
       meshes.forEach((m, i) => (m.visible = was[i]!));
     }
@@ -280,15 +312,40 @@ export class GameScene {
   }
 
   render(now: number): void {
+    if (this.lastFrame && this.quality.frame(now - this.lastFrame)) this.applyQuality(this.quality.current);
+    this.lastFrame = now;
     this.frameCamera();
 
     this.items.animate(now);
+    this.dust.update(now, this.renderer.getPixelRatio());
 
-    this.renderer.render(this.scene, this.camera);
+    this.renderer.info.reset();
+    const q = this.quality.current;
+    if (q.ao || q.bloom) this.post.render(this.scene, this.camera, { ao: q.ao, bloom: q.bloom });
+    else {
+      this.renderer.setRenderTarget(null);
+      this.renderer.render(this.scene, this.camera);
+    }
+    if (this.ghost.visible || this.hover.visible) {
+      this.renderer.autoClear = false;
+      this.renderer.clearDepth();
+      this.renderer.render(this.overlay, this.camera);
+      this.renderer.autoClear = true;
+    }
     this.drawCalls = this.renderer.info.render.calls;
   }
 
+  private applyQuality(q: QualityLevel): void {
+    this.dust.points.visible = q.dust && !this.reducedMotion;
+    const ratio = this.basePixelRatio * q.scale;
+    if (this.renderer.getPixelRatio() !== ratio) {
+      this.renderer.setPixelRatio(ratio);
+      this.resize();
+    }
+  }
+
   dispose(): void {
+    this.post.dispose();
     this.renderer.dispose();
   }
 }
