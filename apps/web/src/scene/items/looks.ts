@@ -12,7 +12,7 @@
  */
 import { CATALOG, catalogById } from "@balikbayan/core";
 
-export const FAMILIES = ["can", "jar", "bottle", "flask", "carton", "prism", "pouch", "cloth", "drum", "ball", "tin"] as const;
+export const FAMILIES = ["can", "jar", "bottle", "flask", "carton", "prism", "pouch", "cloth", "drum", "ball", "tin", "roll"] as const;
 export type Family = (typeof FAMILIES)[number];
 
 /** Pattern ids, read by each family's shader (see itemMaterial.ts). */
@@ -28,6 +28,7 @@ export const P = {
   drum: { gloss: 0, floral: 1, steel: 2, bowl: 3 },
   ball: { basketball: 0, plush: 1, apple: 2 },
   tin: { print: 0 },
+  roll: { rug: 0 },
 } as const;
 
 export interface Style {
@@ -226,13 +227,26 @@ const DEFS: Record<string, (id: string) => Spec[]> = {
   "oud-perfume": (id) => [{ family: "carton", box: whole(id), style: s("#2a1a3a", "#d8b45a", "#d8b45a", "BANGO ARABIA", P.carton.split) }],
   "camel-milk-chocolate": (id) => [{ family: "carton", box: whole(id), style: s("#c79a5a", "#3a2414", "#3a2414", "KAMELYO", P.carton.band) }],
   "jewelry-box": (id) => [{ family: "carton", box: whole(id), inset: 0.08, style: s("#7a1426", "#e0b84a", "#ffffff", undefined, P.carton.lid) }],
-  "brass-lantern": (id) => [{ family: "drum", box: whole(id), style: s("#b8893a", "#5a3b1a", "#ffffff", undefined, P.drum.steel) }],
-  // Stand-in until milestone 2 gives it a rolled shape.
-  "rolled-rug": (id) => [{ family: "cloth", box: whole(id), style: s("#8a2a2a", "#e0b060", "#ffffff", undefined, P.cloth.stripes) }],
-  "camel-plushie": () => [
-    { family: "ball", box: [0, 0, 0.2, 2.2, 1.5, 1.8], style: s("#c8955a", "#8a5a2a", "#2a1a10", undefined, P.ball.plush) },
-    { family: "ball", box: [2.1, 1.1, 0.6, 3, 2, 1.4], style: s("#c8955a", "#8a5a2a", "#2a1a10", undefined, P.ball.plush) },
+  // Brass base, glass body, domed brass top.
+  "brass-lantern": () => [
+    { family: "carton", box: [0, 0, 0, 2, 0.3, 2], style: s("#b8893a", "#b8893a", "#ffffff", undefined, P.carton.shell) },
+    { family: "jar", box: [0.25, 0.3, 0.25, 1.75, 2.35, 1.75], style: s("#e8d8a8", "#b8893a", "#ffffff", undefined, P.jar.empty) },
+    { family: "drum", box: [0.35, 2.35, 0.35, 1.65, 3, 1.65], style: s("#b8893a", "#c89a48", "#ffffff", undefined, P.drum.gloss) },
   ],
+  "rolled-rug": (id) => [{ family: "roll", box: whole(id), style: s("#8a2a2a", "#e0b060", "#f2e8d2", undefined, P.roll.rug) }],
+  // Body, hump, neck and head, in a row along x.
+  "camel-plushie": () => [
+    { family: "ball", box: [0, 0.2, 0.25, 1.9, 1.5, 1.75], style: s("#c8955a", "#8a5a2a", "#2a1a10", undefined, P.ball.plush) },
+    { family: "ball", box: [0.45, 1.05, 0.55, 1.45, 1.9, 1.45], style: s("#c8955a", "#8a5a2a", "#2a1a10", undefined, P.ball.plush) },
+    { family: "ball", box: [1.6, 0.8, 0.7, 2.3, 1.7, 1.3], style: s("#c8955a", "#8a5a2a", "#2a1a10", undefined, P.ball.plush) },
+    { family: "ball", box: [2.15, 1.3, 0.65, 3, 2, 1.35], style: s("#c8955a", "#8a5a2a", "#2a1a10", undefined, P.ball.plush) },
+    // Four stubby legs.
+    { family: "can", box: [0.2, 0, 0.35, 0.6, 0.5, 0.75], style: s("#b8854a", "#b8854a", "#ffffff", undefined, P.can.twoTone) },
+    { family: "can", box: [0.2, 0, 1.25, 0.6, 0.5, 1.65], style: s("#b8854a", "#b8854a", "#ffffff", undefined, P.can.twoTone) },
+    { family: "can", box: [1.3, 0, 0.35, 1.7, 0.5, 0.75], style: s("#b8854a", "#b8854a", "#ffffff", undefined, P.can.twoTone) },
+    { family: "can", box: [1.3, 0, 1.25, 1.7, 0.5, 1.65], style: s("#b8854a", "#b8854a", "#ffffff", undefined, P.can.twoTone) },
+  ],
+
 
   // ---- Milan (local)
   "chocolate-bars-10": (id) => [{ family: "carton", box: whole(id), n: [1, 2, 1], style: s("#5a2a1a", "#e8d4a0", "#e8d4a0", "TSOKOLATE", P.carton.sash) }],
@@ -265,7 +279,11 @@ const DEFS: Record<string, (id: string) => Spec[]> = {
   "heated-table-blanket": (id) => [{ family: "cloth", box: whole(id), n: [1, 2, 1], style: s("#c84a3a", "#7a2a20", "#ffffff", undefined, P.cloth.quilted) }],
   "waving-cat": () => [
     { family: "ball", box: [0, 0, 0, 2, 1.9, 2], style: s("#f8f4ec", "#d8262f", "#2a1a10", undefined, P.ball.plush) },
-    { family: "ball", box: [0.3, 1.8, 0.3, 1.7, 3, 1.7], style: s("#f8f4ec", "#d8262f", "#2a1a10", undefined, P.ball.plush) },
+    { family: "ball", box: [0.3, 1.8, 0.3, 1.7, 2.85, 1.7], style: s("#f8f4ec", "#d8262f", "#2a1a10", undefined, P.ball.plush) },
+    // Ears, and the raised paw.
+    { family: "prism", box: [0.4, 2.6, 0.8, 0.8, 3, 1.2], style: s("#f8f4ec", "#f8f4ec", "#ffffff", undefined, P.prism.soft) },
+    { family: "prism", box: [1.2, 2.6, 0.8, 1.6, 3, 1.2], style: s("#f8f4ec", "#f8f4ec", "#ffffff", undefined, P.prism.soft) },
+    { family: "ball", box: [1.6, 1.6, 0.7, 2, 2.2, 1.3], style: s("#f8f4ec", "#d8262f", "#2a1a10", undefined, P.ball.plush) },
   ],
 
   // ---- Los Angeles (local)
@@ -277,11 +295,14 @@ const DEFS: Record<string, (id: string) => Spec[]> = {
   "pb-cups-bag": (id) => [{ family: "pouch", box: whole(id), style: s("#f08a24", "#4a2515", "#4a2515", "MANI TSOKO", P.pouch.print) }],
   "pain-relief-bottle": (id) => [{ family: "bottle", box: whole(id), style: s("#f4f1ea", "#c4262e", "#c4262e", "SAKIT ULO") }],
   "air-fryer": (id) => [{ family: "drum", box: whole(id), style: s("#2a2a2c", "#9a9a9a", "#ffffff", undefined, P.drum.gloss) }],
+  // Base plate, water tank at the back, hood over a glass carafe at the front.
   "coffee-maker": () => [
-    { family: "carton", box: [0, 0, 0, 2, 0.6, 2], style: s("#2b2b2e", "#c9ccd1", "#ffffff", undefined, P.carton.shell) },
-    { family: "jar", box: [0.2, 0.6, 0.2, 1.8, 2.3, 1.8], style: s("#cfe6ea", "#1e1e20", "#ffffff", undefined, P.jar.empty) },
-    { family: "carton", box: [0, 2.3, 0, 2, 3, 2], style: s("#2b2b2e", "#c9ccd1", "#ffffff", undefined, P.carton.shell) },
+    { family: "carton", box: [0, 0, 0, 2, 0.35, 2], style: s("#2b2b2e", "#c9ccd1", "#ffffff", undefined, P.carton.shell) },
+    { family: "carton", box: [0, 0.35, 0, 2, 3, 0.75], style: s("#2b2b2e", "#c9ccd1", "#ffffff", undefined, P.carton.shell) },
+    { family: "carton", box: [0, 2.45, 0.75, 2, 3, 1.85], style: s("#2b2b2e", "#c9ccd1", "#ffffff", undefined, P.carton.shell) },
+    { family: "jar", box: [0.4, 0.35, 0.8, 1.6, 2.0, 2], style: s("#4a2a18", "#1e1e20", "#ffffff", undefined, P.jar.empty) },
   ],
+
   "giant-teddy": (id) => [{ family: "pouch", box: whole(id), style: s("#a8723a", "#ffffff", "#ffffff", undefined, P.pouch.clear) }],
 };
 

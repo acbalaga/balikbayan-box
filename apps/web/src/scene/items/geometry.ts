@@ -175,6 +175,22 @@ function ball(): BufferGeometry {
   return new SphereGeometry(0.5, SEG, 16);
 }
 
+/** Roll (a rolled rug): a cylinder lying along x, with a slightly soft end edge. */
+function roll(): BufferGeometry {
+  const g = lathe([
+    [0, -0.5],
+    [0.46, -0.5],
+    [0.49, -0.48],
+    [0.5, -0.45],
+    [0.5, 0.45],
+    [0.49, 0.48],
+    [0.46, 0.5],
+    [0, 0.5],
+  ]);
+  g.rotateZ(Math.PI / 2);
+  return fit(g);
+}
+
 /** Scale and centre a geometry to exactly fill the unit cube's bounds. */
 function fit(g: BufferGeometry): BufferGeometry {
   g.computeBoundingBox();
@@ -197,6 +213,7 @@ const BUILDERS: Record<Family, () => BufferGeometry> = {
   drum,
   ball,
   tin,
+  roll,
 };
 
 const cache = new Map<Family, BufferGeometry>();

@@ -436,6 +436,28 @@ if (y < -0.41) {
   col = bbFresnel(col, 0.1);
 }
 `,
+  roll: /* glsl */ `
+// Rolled rug, axis along x. Woven bands along the length, a spiral of
+// layers on the ends, and a cream fringe where it ends.
+float r = length(p.yz);
+float th = atan(p.y, p.z);
+bool end = abs(n.x) > 0.6;
+float weave = 0.5 + 0.5 * sin(p.x * 300.0) * sin(th * 120.0);
+if (end) {
+  float layer = fract(r * 16.0 + th / 6.2831853);
+  col = mix(base * 0.7, acc * 0.85, step(0.82, layer));
+  col *= 0.75 + 0.25 * smoothstep(0.0, 0.25, r);
+} else {
+  float e = abs(p.x);
+  float band = bbBand(e, 0.08, 0.12) + bbBand(e, 0.3, 0.34) + bbBand(e, 0.4, 0.42);
+  float diamond = step(abs(fract(p.x * 9.0) - 0.5) + abs(fract(th * 1.9) - 0.5), 0.32) * step(e, 0.28);
+  col = mix(base, acc, min(band + diamond, 1.0));
+  col = mix(col, vInk, step(0.46, e));
+  col *= 0.88 + 0.12 * weave;
+}
+bbRough = 0.95;
+bbH = 0.003 * weave;
+`,
   ball: /* glsl */ `
 if (pat == 0.0) {
   // Basketball: pebbled orange, black seams.

@@ -38,6 +38,16 @@ describe("item looks", () => {
       }
   });
 
+  it("rolls get round ends", () => {
+    for (const c of CATALOG)
+      for (const p of lookOf(c.id).parts) {
+        if (p.family !== "roll") continue;
+        const h = p.max[1] - p.min[1];
+        const d = p.max[2] - p.min[2];
+        expect(Math.abs(h - d), `${c.id} roll ${h} x ${d}`).toBeLessThan(0.01);
+      }
+  });
+
   it("label names are invented: no real brand in any of them", () => {
     expect(MARKS.length).toBeGreaterThan(20);
     for (const m of MARKS) for (const b of BRANDS) expect(m.toLowerCase(), m).not.toMatch(new RegExp(`\\b${b}\\b`));
