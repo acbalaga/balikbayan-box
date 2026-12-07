@@ -1,6 +1,6 @@
 # Stage 4b plan: overseas locations
 
-Status: **approved by Fred on 2026-12-07 (draft item lists accepted); milestone 1 in progress**
+Status: **approved by Fred on 2026-12-07 (draft item lists accepted); milestone 2 (rooms) in progress**
 
 ## Decisions with Fred (2026-12-07)
 
@@ -106,3 +106,25 @@ None new.
 - **Touch e2e** moved from seed 777 to 778 (777's new pile no longer lands the turned item in that spot).
 
 Numbers: JS 177.1 KB gzipped (was 174.7), first load 811 KB. Unit tests: core 91, web 55, worker 40. Browser tests: 14 passed, 4 skipped.
+
+## Milestone order changed (2026-12-07)
+
+Fred expected to see the setting after milestone 1. Rooms moved up to milestone 2; item-look refinement becomes milestone 3.
+
+## Milestone 2: rooms (built)
+
+- **`scene/room.ts`** replaces `sala.ts`. One floor, one wall, one sun, one window occluder, switched in place per city (no extra meshes or draw calls). The sun's direction is the same in every room, so the dust beam, framing and box tests don't move.
+
+  | City | Floor | Wall / baseboard | Window shadow | Light |
+  |---|---|---|---|---|
+  | Dubai | Large polished porcelain tiles, faint veins | Warm off-white / white | Diagonal lattice screen | Hot, white-gold, strongest sun |
+  | Milan | Worn oak herringbone | Pale cream / white | Casement window, two leaves, three panes | Late afternoon, cool sky fill |
+  | Tokyo | Tatami with dark cloth borders | Beige / dark wood | Shoji grid | Softer white sun, more room light (as through paper) |
+  | Los Angeles | Beige wall-to-wall carpet | White / white | Mini blinds, half open | Golden-hour orange |
+
+- **Landing screen** shows today's Daily Box city (Manila date, same as the Worker; `manilaDate` moved to core). Free Pack switches to its own city when Nanay's note comes up. `?dev&loc=tokyo` pins the landing room for testing.
+- **HUD:** city pill top right under the top bar; the chat bubble moved down to clear it.
+- **Deferred: props.** The plan had one or two props per room at the frame edge. The camera looks down into the box and little of the room edge is in frame, so they'd cost draw calls for little. Left out unless Fred wants them after seeing the rooms.
+- The old varnished-plank sala floor and plaster wall are removed.
+
+Numbers: JS 178.9 KB gzipped (was 177.1), first load 816 KB, no new draw calls. Unit tests: core 91, web 59 (new `room.test.ts`), worker 40. Browser tests: 14 passed, 4 skipped. No console errors in any room.

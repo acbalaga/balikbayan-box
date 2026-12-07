@@ -14,6 +14,4 @@ export function newResultId(): string {
   return out;
 }
 
-export function manilaDate(now: number): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
-}
+export { manilaDate } from "@balikbayan/core";

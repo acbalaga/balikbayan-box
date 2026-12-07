@@ -5,7 +5,7 @@
  */
 import { AdditiveBlending, BufferGeometry, Float32BufferAttribute, Points, ShaderMaterial, Vector3 } from "three";
 import { BOX_H, Rng } from "@balikbayan/core";
-import { SUN_DIR } from "./sala.ts";
+import { SUN_DIR } from "./room.ts";
 
 const COUNT = 520;
 /** Beam length (world units, from the box toward the window) and radius. */

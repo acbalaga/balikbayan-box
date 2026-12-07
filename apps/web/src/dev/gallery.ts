@@ -1,13 +1,13 @@
 /**
  * Dev-only item gallery (gallery.html, served by `vite`, never built): every
- * catalog item laid out on the sala floor, for reviewing the looks.
+ * catalog item laid out on a room's floor, for reviewing the looks.
  * ?tip shows the tippable items tipped; ?tier=staple|comfort|awkward|wildcard filters;
  * ?only=id,id picks items; ?min=N sets the smallest framed span in cells.
  */
 import { ACESFilmicToneMapping, PCFShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer } from "three";
 import { CATALOG, orientedDims, type Rot } from "@balikbayan/core";
 import "../style.css";
-import { buildSala } from "../scene/sala.ts";
+import { buildRoom } from "../scene/room.ts";
 import { ItemLayer, type Shown } from "../scene/items/instanced.ts";
 import { markAtlas } from "../scene/items/labels.ts";
 
@@ -27,7 +27,7 @@ renderer.shadowMap.type = PCFShadowMap;
 renderer.toneMapping = ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 const scene = new Scene();
-buildSala(scene);
+buildRoom(scene, "dubai");
 const atlas = markAtlas();
 const layer = new ItemLayer(atlas, true);
 if (q.has("atlas")) {

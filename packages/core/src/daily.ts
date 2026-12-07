@@ -18,3 +18,8 @@ export function dailySeed(date: string): number {
   }
   return mix32(h);
 }
+
+/** Today's date in Manila ("YYYY-MM-DD"): the Daily Box changes at Manila midnight. */
+export function manilaDate(now: number): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
