@@ -25,6 +25,7 @@ import { sealDuration, sealPose, type SealKind } from "./scene/sequences.ts";
 import { DevPanel, saveLog } from "./ui/dev.ts";
 import { h, setText } from "./ui/dom.ts";
 import { Hud } from "./ui/hud.ts";
+import { cardInfo, makeCardFile, shareControls, shareTextFor, SHOT_H, SHOT_W, type ShareControls } from "./ui/share.ts";
 import { loadingScreen, noteScreen, noWebglScreen, resultScreen, serverDownScreen, startScreen } from "./ui/screens.ts";
 
 const params = new URLSearchParams(location.search);
@@ -569,8 +570,16 @@ class App {
       const status = h("p", { class: "verify", attrs: { "aria-live": "polite", "data-state": first ? "pending" : "practice" }, text: first ? UI.verifying : UI.practice });
       const retry = h("button", { class: "btn", text: UI.retry, attrs: { hidden: "" } });
       const devNote = DEV ? h("p", { class: "dev-note", text: `seed ${log.seed} · ${log.events.length} events saved to the dev log` }) : null;
+      // One frame of the sealed box for the share card, taken while it's on screen.
+      const shot = this.scene!.captureFrame(SHOT_W, SHOT_H, "image/jpeg", 0.92);
+      const mode = ticket ? ticket.mode : "practice";
+      let share: ShareControls | null = null;
+      let link: string | null = null;
       const show = (r: typeof log.result) => {
-        this.ui.replaceChildren(resultScreen(r, () => this.showStart(), h("div", {}, status, retry, devNote)));
+        const now = Date.now();
+        share = shareControls(makeCardFile(shot, cardInfo(r, mode, now, location.host)), shareTextFor(r, mode));
+        if (link) share.setLink(link);
+        this.ui.replaceChildren(resultScreen(r, () => this.showStart(), h("div", {}, share.el, status, retry, devNote)));
       };
       const settle = (v: SubmitResult) => {
         if (v.ok) {
@@ -582,6 +591,8 @@ class App {
           status.dataset.resultId = v.id;
           setText(status, UI.verified);
           status.after(h("a", { class: "result-link", text: UI.resultLink, attrs: { href: `/r/${v.id}` } }));
+          link = `${location.origin}/r/${v.id}`;
+          share?.setLink(link);
           return;
         }
         status.dataset.state = "fail";

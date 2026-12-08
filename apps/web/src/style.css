@@ -223,6 +223,12 @@ body { touch-action: none; -webkit-user-select: none; user-select: none; overscr
 .verify { font-size: 1rem; margin: 0 0 0.75rem; }
 .verify[data-state="ok"] { color: #1f6b3a; font-weight: 700; }
 .verify[data-state="fail"] { color: #9a2a1d; }
+.share-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0; }
+.share-row .btn { flex: 1 1 8rem; }
+.share-row .btn[hidden] { display: none; }
+.btn-share { background: var(--accent); border-color: var(--accent); color: #fff; }
+.share-note { flex-basis: 100%; margin: 0; font-size: 0.9rem; min-height: 0; }
+.share-note:empty { display: none; }
 .result-link { display: block; margin: 0 0 0.75rem; font-weight: 700; color: var(--ink); }
 .privacy-link { display: block; margin-top: 0.75rem; text-align: center; font-size: 0.9rem; color: var(--ink); opacity: 0.8; }
 .verify-code { display: block; margin-top: 0.25rem; font-size: 0.75rem; opacity: 0.7; font-family: ui-monospace, monospace; }

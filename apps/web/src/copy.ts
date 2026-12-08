@@ -128,7 +128,20 @@ export const UI = {
   busy: "Couldn't reach the server to verify this run.",
   privacy: "Privacy",
   resultLink: "Open your result page",
+  share: "Share",
+  download: "Download image",
+  copyLink: "Copy link",
+  copied: "Link copied",
+  copyFailed: "Couldn't copy. The link is on your result page.",
+  cardAlt: "Your share card",
 } as const;
+
+/** The text that goes with a shared card. The link is added when the server has verified the run. */
+export function shareText(title: string, score: number, city: string, daily: boolean, link: string | null): string {
+  const line = `${title}: ${score}/1000 packing a balikbayan box in ${city}.`;
+  const dare = daily ? " Same pile as today's Daily Box. Kaya mo ba?" : "";
+  return link ? `${line}${dare} ${link}` : `${line}${dare}`;
+}
 
 export function titleText(key: TitleKey): string {
   return TITLES[key];
@@ -145,6 +158,7 @@ export function allStaticCopy(): string[] {
     ...ADD_TEMPLATES.map((f) => f("lotion")),
     ...Object.values(LOCAL_TEMPLATES).flatMap((list) => list.map((f) => f("dates gift box"))),
     ...SWAP_TEMPLATES.map((f) => f("kettle", "lotion")),
+    shareText("Kulang pa daw", 512, "Milan", true, "https://box.acbalaga.dev/r/AbCdEf1234"),
   ];
 }
 

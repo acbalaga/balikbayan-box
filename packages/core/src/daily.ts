@@ -23,3 +23,11 @@ export function dailySeed(date: string): number {
 export function manilaDate(now: number): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "Dec 8, 2026": a moment's Manila date, as the share cards and result pages print it. */
+export function prettyDate(ms: number): string {
+  const [y, m, d] = manilaDate(ms).split("-").map(Number) as [number, number, number];
+  return `${MONTHS[m - 1]} ${d}, ${y}`;
+}

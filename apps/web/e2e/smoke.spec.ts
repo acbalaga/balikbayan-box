@@ -77,8 +77,23 @@ test("a full run gets a signed seed, plays, seals, and the server verifies the s
   }
   expect(errors).toEqual([]);
 
-  // The result link opens the server's page with the same score, under the strict page CSP.
+  // The share card is made on the device. Headless Chromium can't share files, so it downloads.
   const id = await page.locator(".verify").getAttribute("data-result-id");
+  await expect(page.locator(".share-row")).toHaveAttribute("data-ready", "");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download image" }).click()]);
+  expect(download.suggestedFilename()).toBe("balikbayan-box.jpg");
+  const jpeg = await import("node:fs").then((fs) => download.path().then((p) => fs.readFileSync(p)));
+  expect([jpeg[0], jpeg[1]]).toEqual([0xff, 0xd8]);
+  expect(jpeg.length).toBeGreaterThan(50_000);
+  if (process.env.SHARE_CARD_OUT) await download.saveAs(`${process.env.SHARE_CARD_OUT}/share-${test.info().project.name}.jpg`);
+  // Copy link puts the verified result's address on the clipboard.
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect(page.locator(".share-note")).toHaveText("Link copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp(`/r/${id}$`));
+  expect(errors).toEqual([]);
+
+  // The result link opens the server's page with the same score, under the strict page CSP.
   await page.getByRole("link", { name: "Open your result page" }).click();
   await expect(page).toHaveURL(new RegExp(`/r/${id}$`));
   await expect(page.locator(".result-score .score")).toHaveText(String(shownScore));

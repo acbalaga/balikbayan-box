@@ -1,6 +1,6 @@
 # Stage 5 plan: sharing and launch
 
-Status: **approved by Fred on 2026-12-08; milestones 1 and 2 built**
+Status: **approved by Fred on 2026-12-08; milestones 1 to 3 built**
 
 ## Decisions with Fred (2026-12-08)
 
@@ -82,7 +82,7 @@ A finished run can be shared two ways (spec, Shareable results): an image the ph
 - **Daily line** "Same pile as today's challenge. Can you beat 38.6 kg?" only while that Daily Box is still today's (Manila). Cache lifetime follows it: a Daily page made today is cached until Manila midnight, everything else for a day.
 - **Edge cache** through the Workers Cache API on the custom domain; 404s are never cached.
 - **Strictest CSP on server pages:** `script-src 'none'`, `connect-src 'none'`, no Turnstile exception. No inline style or script (a test checks).
-- **HSTS** (`max-age=63072000; includeSubDomains; preload`) on static files, API and pages. **Preload needs a decision from Fred:** the HSTS preload list only takes a registrable domain, so submitting means `acbalaga.dev` and every subdomain becomes HTTPS-only in browsers for good. Fine if everything on acbalaga.dev is HTTPS; hard to undo. On the launch checklist, not done.
+- **HSTS** (`max-age=63072000; includeSubDomains; preload`) on static files, API and pages. **Preload needs a decision from Fred:** the HSTS preload list only takes a registrable domain, so submitting means `acbalaga.dev` and every subdomain becomes HTTPS-only in browsers for good. Fine if everything on acbalaga.dev is HTTPS; hard to undo. **Decided 2026-12-08:** Fred confirmed everything on acbalaga.dev runs on HTTPS, so preload goes ahead. Submission at hstspreload.org is Fred's step on the launch checklist, after the launch PR is live.
 - **Privacy page** `/privacy.html` with `/page.css` (system fonts, nothing else loaded), linked from the start screen and server pages.
 - **Game result screen** shows "Open your result page" once the server verifies the run.
 - **Budget script** leaves out server-only files (privacy page, page CSS, the preview card parts to come).
@@ -103,3 +103,15 @@ Numbers: JS 180.0 KB gzipped. Unit tests: core 91, web 61, worker 48. Browser te
 - **Tests:** worker `og.test.ts` decodes every city's card in Node with a small PNG reader (every CRC checked, zlib checks the Adler-32, all five filters undone), checks each band's pixels, that only the numbers band changes between scores, one fetch per part per isolate, glyph coverage, host filtering, timing (median under 8 ms), and route behaviour (headers, 404 with no query for bad ids or raw part names, HEAD, 405, 500 without details when parts are missing). Browser: the full run fetches its card from real Wrangler and checks PNG and size; attacks check bad ids, raw parts unreachable, POST refused.
 
 Numbers: JS 180.0 KB gzipped (unchanged; card parts are server-only). Unit tests: core 91, web 61, worker 62. Browser tests: 17 passed, 7 skipped.
+
+## Milestone 3: on-device card and Share (built)
+
+- **Card** (`apps/web/src/ui/share.ts`), 1080 × 1350 JPEG made on the device: wordmark and mode (Daily Box, Free Pack or Practice), one frame of the sealed box in the city's room with a "Packed in {city}" tag, the title (shrunk to fit one line), the score, weight, fill and requests, then the Manila date and the site's address. Every string comes from the result and fixed copy (`cardInfo`).
+- **Made in the background** as soon as the result shows (the frame is captured while the stamped box is on screen), so the Share tap calls `navigator.share` with no wait before it, as iPhone requires.
+- **Buttons:** Share where the browser can share image files; Download image on desktops (fine pointer) or where sharing is missing; Copy link once the server has verified the run. Practice runs get the image and no link. Closing the share sheet does nothing; any other share failure falls back to a download.
+- **Share text:** "Pwede na, Tita-approved: 889/1000 packing a balikbayan box in Milan." plus, for the Daily Box, "Same pile as today's Daily Box. Kaya mo ba?" and the link when there is one. The link goes in the text, not the `url` field, because some share targets drop one of file and url.
+- **CSP unchanged:** the browser test caught the captured frame being loaded as a `data:` image, which `img-src 'self' blob:` blocks. The capture is turned into a Blob URL instead of widening the policy.
+- `prettyDate` moved to core so the phone card and the server pages print the same date.
+- **Tests:** web `share.test.ts` (card strings, share text with and without link and dare, which buttons show where, every string drawn inside the canvas). Browser: the full run waits for the card, downloads it (JPEG, named `balikbayan-box.jpg`), and Copy link puts the verified `/r/{id}` on the clipboard. Real-device Share to Messenger stays on Fred's checklist (headless Chromium can't share files).
+
+Numbers: JS 181.8 KB gzipped. Unit tests: core 91, web 65, worker 62. Browser tests: 17 passed, 7 skipped.

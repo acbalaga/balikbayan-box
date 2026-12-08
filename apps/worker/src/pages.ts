@@ -3,7 +3,7 @@
  * No script, no inline style. Every inserted value is a number or comes from a
  * fixed list, and still goes through esc() so a future change can't open a hole.
  */
-import { LIMIT_GRAMS, locationById, manilaDate, TITLES } from "@balikbayan/core";
+import { LIMIT_GRAMS, locationById, manilaDate, prettyDate, TITLES } from "@balikbayan/core";
 import type { ResultRow } from "./store.ts";
 
 export function esc(s: string): string {
@@ -12,13 +12,7 @@ export function esc(s: string): string {
 
 const kg = (g: number) => (g / 1000).toFixed(1);
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** "Dec 8, 2026", the run's Manila date. */
-export function prettyDate(ms: number): string {
-  const [y, m, d] = manilaDate(ms).split("-").map(Number) as [number, number, number];
-  return `${MONTHS[m - 1]} ${d}, ${y}`;
-}
+export { prettyDate };
 
 function shell(title: string, head: string, body: string): string {
   return `<!doctype html>
