@@ -43,7 +43,7 @@ function env(over: Partial<Env> = {}, limit = 10) {
 }
 
 const call = (e: Env, path: string, init?: RequestInit, host = "127.0.0.1:8788") =>
-  worker.fetch(new Request(`http://${host}${path}`, init) as Request<unknown, IncomingRequestCfProperties>, e);
+  worker.fetch(new Request(`http://${host}${path}`, init) as Request<unknown, IncomingRequestCfProperties>, e, undefined as unknown as ExecutionContext);
 const post = (body: string, type = "application/json"): RequestInit => ({ method: "POST", body, headers: { "Content-Type": type } });
 
 describe("router", () => {

@@ -126,6 +126,8 @@ export const UI = {
   notVerified: "Not verified. This run won't count.",
   expired: "Not verified. This box was open for more than 15 minutes.",
   busy: "Couldn't reach the server to verify this run.",
+  privacy: "Privacy",
+  resultLink: "Open your result page",
 } as const;
 
 export function titleText(key: TitleKey): string {

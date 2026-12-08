@@ -1,6 +1,6 @@
 # Stage 5 plan: sharing and launch
 
-Status: **draft, waiting for Fred's OK**
+Status: **approved by Fred on 2026-12-08; milestone 1 built**
 
 ## Decisions with Fred (2026-12-08)
 
@@ -9,7 +9,7 @@ Status: **draft, waiting for Fred's OK**
 | Workers plan | **Free**: 10 ms CPU per request. The preview card must be cheap to draw |
 | Preview card renderer | **Hand-rolled**, no new package (see Scope 3) |
 | Analytics | **None**. CSP keeps Turnstile as its only third-party origin |
-| Launch | **Separate launch PR** after Fred's scanner, unfurl and share checks |
+| Launch | **Separate launch PR** after Fred's scanner, unfurl and share checks. Update 2026-12-08: box.acbalaga.dev is already live (attached in the dashboard), so the launch PR only records the domain in `wrangler.jsonc` and carries the checklist. Edge caching works now |
 
 ## Goal
 
@@ -75,3 +75,17 @@ A finished run can be shared two ways (spec, Shareable results): an image the ph
 - **Unfurl caches.** Platforms cache previews hard; a broken first preview sticks. Fred tests with fresh result links, and the debug tools each platform offers.
 - **No edge cache on workers.dev.** Fine at preview-testing traffic; real caching starts at launch.
 - **iPhone Web Share with files** needs a user tap in the same task; the Share button calls it directly from the click.
+
+## Milestone 1: result page and privacy page (built)
+
+- **`GET /r/{id}`** (`apps/worker/src/pages.ts`, `store.ts` `getResult`): ids must match `^[A-Za-z0-9]{10}$` before any lookup; one parameterised query that also skips expired rows; stats and title re-checked against the fixed lists on the way out. Page shows title, score, city, weight, fill, requests, items, mode, Manila date, a screen-reader summary, Open Graph and Twitter tags pointing at `/og/{id}.png`, and **Pack your own**. GET and HEAD only.
+- **Daily line** "Same pile as today's challenge. Can you beat 38.6 kg?" only while that Daily Box is still today's (Manila). Cache lifetime follows it: a Daily page made today is cached until Manila midnight, everything else for a day.
+- **Edge cache** through the Workers Cache API on the custom domain; 404s are never cached.
+- **Strictest CSP on server pages:** `script-src 'none'`, `connect-src 'none'`, no Turnstile exception. No inline style or script (a test checks).
+- **HSTS** (`max-age=63072000; includeSubDomains; preload`) on static files, API and pages. **Preload needs a decision from Fred:** the HSTS preload list only takes a registrable domain, so submitting means `acbalaga.dev` and every subdomain becomes HTTPS-only in browsers for good. Fine if everything on acbalaga.dev is HTTPS; hard to undo. On the launch checklist, not done.
+- **Privacy page** `/privacy.html` with `/page.css` (system fonts, nothing else loaded), linked from the start screen and server pages.
+- **Game result screen** shows "Open your result page" once the server verifies the run.
+- **Budget script** leaves out server-only files (privacy page, page CSS, the preview card parts to come).
+- **Tests:** worker `pages.test.ts` (rendering, OG tags, no script, bad ids never queried, 404 uncached, methods, daily line, cache lifetime, Manila date, escaping). Browser: the full-run test follows the result link and the privacy link; attacks on `/r/` (bad ids, POST) and HSTS on static pages.
+
+Numbers: JS 180.0 KB gzipped. Unit tests: core 91, web 61, worker 48. Browser tests: 16 passed, 6 skipped.

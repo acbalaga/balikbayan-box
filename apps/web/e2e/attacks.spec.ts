@@ -103,3 +103,24 @@ test("API responses carry the security headers and are never cached", async ({ r
   expect(h["x-frame-options"]).toBe("DENY");
   expect(h["referrer-policy"]).toBe("strict-origin-when-cross-origin");
 });
+
+test("result pages: bad ids never reach the database, wrong methods are refused, headers are strict", async ({ request }) => {
+  for (const bad of ["x", "AbCdEf12345", "%27%20OR%201%3D1--", "..%2F..%2Fetc", "A".repeat(4000)]) {
+    const r = await request.get(`/r/${bad}`);
+    expect(r.status(), bad).toBe(404);
+    expect(r.headers()["content-type"]).toContain("text/html");
+  }
+  const missing = await request.get("/r/Zzzzzzzzz9");
+  expect(missing.status()).toBe(404);
+  expect(missing.headers()["content-security-policy"]).toContain("script-src 'none'");
+  expect(missing.headers()["strict-transport-security"]).toContain("max-age=63072000");
+  expect((await request.post("/r/Zzzzzzzzz9")).status()).toBe(405);
+});
+
+test("static pages carry HSTS and the strict headers", async ({ request }) => {
+  for (const path of ["/", "/privacy.html"]) {
+    const h = (await request.get(path)).headers();
+    expect(h["strict-transport-security"], path).toContain("max-age=63072000");
+    expect(h["content-security-policy"], path).toContain("frame-ancestors 'none'");
+  }
+});

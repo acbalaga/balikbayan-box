@@ -76,6 +76,16 @@ test("a full run gets a signed seed, plays, seals, and the server verifies the s
     expect(server.result.title).toBe(shownTitle);
   }
   expect(errors).toEqual([]);
+
+  // The result link opens the server's page with the same score, under the strict page CSP.
+  const id = await page.locator(".verify").getAttribute("data-result-id");
+  await page.getByRole("link", { name: "Open your result page" }).click();
+  await expect(page).toHaveURL(new RegExp(`/r/${id}$`));
+  await expect(page.locator(".result-score .score")).toHaveText(String(shownScore));
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", new RegExp(`/og/${id}\\.png$`));
+  await page.getByRole("link", { name: "Privacy" }).click();
+  await expect(page.getByText("Nothing personal is collected.")).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test("drag from the tray drops on the box, release over the tray cancels, and rotate keeps the item centred", async ({ page }) => {

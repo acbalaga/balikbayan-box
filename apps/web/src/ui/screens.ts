@@ -11,6 +11,7 @@ export function startScreen(onDaily: () => void, onFree: () => void): HTMLElemen
     h("p", { class: "tagline", text: UI.tagline }),
     h("button", { class: "btn btn-big btn-primary", on: { click: onDaily } }, h("strong", { text: UI.daily }), h("small", { text: UI.dailySub })),
     h("button", { class: "btn btn-big", on: { click: onFree } }, h("strong", { text: UI.free }), h("small", { text: UI.freeSub })),
+    h("a", { class: "privacy-link", text: UI.privacy, attrs: { href: "/privacy.html" } }),
   );
 }
 

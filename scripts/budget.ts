@@ -2,6 +2,7 @@
  * Performance budget from the spec, run against the built client.
  *   First load, all assets: under 1.5 MB (raw bytes, stricter than transfer size)
  *   JavaScript, gzipped:     under 250 KB
+ * Server-only files (privacy page, server page CSS, preview card parts) are left out.
  * Usage: tsx scripts/budget.ts [distDir]
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -19,7 +20,9 @@ function walk(dir: string): string[] {
   });
 }
 
-const files = walk(dist).filter((f) => !/(^|\/)_headers$/.test(f));
+/** Not part of the game's first load: server pages and the preview card's parts (read by the Worker). */
+const SERVER_ONLY = /(^|\/)(_headers|privacy\.html|page\.css|og\/.*)$/;
+const files = walk(dist).filter((f) => !SERVER_ONLY.test(relative(dist, f)));
 let total = 0;
 let jsGz = 0;
 for (const f of files) {

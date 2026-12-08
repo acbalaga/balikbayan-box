@@ -581,6 +581,7 @@ class App {
           status.dataset.state = "ok";
           status.dataset.resultId = v.id;
           setText(status, UI.verified);
+          status.after(h("a", { class: "result-link", text: UI.resultLink, attrs: { href: `/r/${v.id}` } }));
           return;
         }
         status.dataset.state = "fail";

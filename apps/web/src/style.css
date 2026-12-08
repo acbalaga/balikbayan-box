@@ -223,6 +223,8 @@ body { touch-action: none; -webkit-user-select: none; user-select: none; overscr
 .verify { font-size: 1rem; margin: 0 0 0.75rem; }
 .verify[data-state="ok"] { color: #1f6b3a; font-weight: 700; }
 .verify[data-state="fail"] { color: #9a2a1d; }
+.result-link { display: block; margin: 0 0 0.75rem; font-weight: 700; color: var(--ink); }
+.privacy-link { display: block; margin-top: 0.75rem; text-align: center; font-size: 0.9rem; color: var(--ink); opacity: 0.8; }
 .verify-code { display: block; margin-top: 0.25rem; font-size: 0.75rem; opacity: 0.7; font-family: ui-monospace, monospace; }
 .turnstile-host { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 50; }
 .error-text { margin: 0 0 1rem; }
