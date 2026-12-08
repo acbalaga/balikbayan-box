@@ -17,7 +17,7 @@
     { "binding": "DB", "database_name": "balikbayan-box", "migrations_dir": "migrations" }
   ],
   // Spec: 10 submits per minute per IP. Counted per Cloudflare location;
-  // a zone WAF rule adds a global cap once box.acbalaga.dev is attached (Stage 5).
+  // a zone WAF rule adds a global cap on box.acbalaga.dev (launch checklist, docs/plans/stage-5.md).
   "ratelimits": [
     { "name": "SUBMIT_LIMIT", "namespace_id": "4040", "simple": { "limit": 10, "period": 60 } }
   ],
@@ -25,6 +25,10 @@
   "triggers": { "crons": ["17 19 * * *"] },
   // TOKEN_HMAC_KEY, TURNSTILE_SECRET and TURNSTILE_SITEKEY are Workers Secrets
   // (dashboard or `wrangler secret put`). Locally they come from .dev.vars.
+  // The production domain. It is already attached in the dashboard; listing it
+  // here keeps every deploy from Workers Builds attached to it.
+  "routes": [{ "pattern": "box.acbalaga.dev", "custom_domain": true }],
+  // The workers.dev address stays on for previews.
   "workers_dev": true,
   "preview_urls": true,
   "observability": { "enabled": false }

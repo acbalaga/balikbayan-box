@@ -1,6 +1,6 @@
 # Stage 5 plan: sharing and launch
 
-Status: **approved by Fred on 2026-12-08; milestones 1 to 4 built, launch PR next**
+Status: **approved by Fred on 2026-12-08; built and merged (PR #20); launch PR adds the domain to `wrangler.jsonc`; Fred's checklist below**
 
 ## Decisions with Fred (2026-12-08)
 
