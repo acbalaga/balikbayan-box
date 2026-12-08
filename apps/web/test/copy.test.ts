@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATALOG, generatePile } from "@balikbayan/core";
+import { CATALOG, catalogById, generatePile } from "@balikbayan/core";
 import { BRANDS } from "./brands.ts";
 import { allStaticCopy, chatMessage, requestLine, shortName, uiCopy } from "../src/copy.ts";
 
@@ -33,6 +33,25 @@ describe("copy rules", () => {
       expect(msg.from).toBe(c.request.relative);
       expect(msg.text.toLowerCase()).toContain(shortName(c.request.itemId).toLowerCase());
     }
+  });
+});
+
+describe("local chat lines", () => {
+  // How each city's lines refer to the place (city, country or region).
+  const PLACE = { dubai: /Dubai/, milan: /Milan|Europe/, tokyo: /Tokyo|Japan/, la: /LA|States|America/ } as const;
+
+  it("mention where the OFW is when a relative asks for a local item", () => {
+    let seen = 0;
+    for (let seed = 0; seed < 400; seed++) {
+      const p = generatePile(seed);
+      p.chats.forEach((c, i) => {
+        const loc = catalogById(c.request.itemId).location;
+        if (!loc || c.kind !== "add") return;
+        seen++;
+        expect(chatMessage(c, i, seed, p.requests).text, `${seed} ${c.request.itemId}`).toMatch(PLACE[loc]);
+      });
+    }
+    expect(seen).toBeGreaterThan(50);
   });
 });
 

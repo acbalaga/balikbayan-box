@@ -19,10 +19,10 @@ The joke works only if the pile is always slightly too big for the box. Every se
 
 One run takes about 3 to 4 minutes: a 3:00 packing timer plus the intro and the weigh-in. Language is English with Filipino terms.
 
-1. **Sala, late afternoon.** An open box sits on the floor, sunlight through the window, dust in the light. Two buttons: **Daily Box** (everyone gets the same pile today) and **Free Pack** (a fresh random pile).
+1. **The OFW's room abroad, late afternoon.** An open box sits on the floor of a rented place in Dubai, Milan, Tokyo or Los Angeles, sunlight through the window, dust in the light. The start screen shows the room of today's Daily Box city. Two buttons: **Daily Box** (everyone gets the same pile and city today) and **Free Pack** (a fresh random pile in a random city).
 2. **The list from Nanay.** A handwritten note slides in with 3 named requests for this run ("Lotion for Tita Baby", "Shoes for Kuya, size 11"). Timer starts.
 3. **Packing.** A tray shows the next 3 items from the pile. Drag an item over the box, rotate it with a tap or a button, release to drop it. It settles on whatever is below. The scale reading and fill percentage update live.
-4. **Group chat interruptions.** 2 to 4 times per run, a chat bubble arrives from a relative and adds a request or swaps one ("Pasabay daw ng rice cooker si Tito Boy"). Fulfilling it means finding room for something awkward.
+4. **Group chat interruptions.** 2 to 4 times per run, a chat bubble arrives from a relative and adds a request or swaps one ("Pasabay daw ng rice cooker si Tito Boy"). Fulfilling it means finding room for something awkward. When the request is a local item, the relative says where you are ("Nasa Milan ka pala! Hard cheese naman, para sosyal kami dito").
 5. **Seal.** At 0:00, or when the player taps Seal, the flaps close and a tape gun runs across in one pass.
 6. **Weigh-in at the cargo counter.** The box lands on a dial scale. Over the limit: "Sobra po, Ma'am", the box opens, and the player gets 20 seconds to pull items out. Under the limit: the box is stamped and slides away.
 7. **Result.** A final render of the sealed box with the weight, fill %, requests met and a title, plus Share and Play again.
@@ -41,7 +41,7 @@ Titles are picked by the server from this fixed list. Players never type text, w
 
 ## Visual direction
 
-The look is a warm, photographic-feeling Filipino sala made almost entirely from procedural shaders, so it stays light: no texture downloads beyond a few small decals. Three.js handles the scene. The materials are custom GLSL. Item meshes are fully procedural (built from code, no model downloads).
+The look is a warm, photographic-feeling rented room abroad, where an OFW packs the box home, made almost entirely from procedural shaders, so it stays light: no texture downloads beyond a few small decals. Three.js handles the scene. The materials are custom GLSL. Item meshes are fully procedural (built from code, no model downloads).
 
 **Hero materials (procedural, written as shaders)**
 
@@ -49,7 +49,18 @@ The look is a warm, photographic-feeling Filipino sala made almost entirely from
 - **Packing tape:** semi-transparent with an anisotropic sheen and small air-bubble wrinkles. The seal moment should glint.
 - **Tin cans and foil:** brushed metal with roughness variation. Chocolate bars get crinkled foil.
 - **Plastic bottles:** fake transmission with Fresnel edges and a tinted body, which is far cheaper than real refraction.
-- **Light:** low sun through a window with jalousie slats, so stripes of light fall across the box. Volumetric dust motes in the beam. Soft contact shadows under every item.
+- **Light:** low sun through the room's window, so the window's shadow pattern falls across the box. Volumetric dust motes in the beam. Soft contact shadows under every item.
+
+**Rooms (one per city, picked by the run's seed).** A modest rented flat, dorm or shared apartment, not a tourist postcard. The camera looks down into the box, so the floor, the light and the window's shadow carry the place. The sun comes from the same direction in every room.
+
+| City | Floor | Window shadow | Light |
+| --- | --- | --- | --- |
+| Dubai | Large porcelain tiles, cool mid grey, satin | Diagonal lattice screen | Hot, white-gold |
+| Milan | Worn oak herringbone | Casement window, two leaves, three panes | Late afternoon, cool fill |
+| Tokyo | Tatami with dark cloth borders | Shoji grid | Softer, as through paper |
+| Los Angeles | Beige wall-to-wall carpet | Half-open mini blinds | Golden hour |
+
+The floor must stay darker or cooler than the kraft box so the box always reads (the first Dubai tiles were pale and glossy and the box got lost).
 
 **Post-processing:** filmic tone mapping, subtle bloom on highlights, light ambient occlusion, a slight vignette. No heavy depth of field (it costs too much on phones).
 
@@ -127,7 +138,7 @@ Sharing has two layers: a screenshot the player's phone shares directly, and a l
 **2. The link (made on the server)**
 
 - Submitting a run returns a short result link: `/r/{id}`, where the id is 10 random characters.
-- That page serves Open Graph tags pointing to `/og/{id}.png`, a 1200×630 card the Worker draws from the verified numbers (weight, fill %, title, score), using a pre-rendered box illustration as the background.
+- That page serves Open Graph tags pointing to `/og/{id}.png`, a 1200×630 card the Worker draws from the verified numbers (weight, fill %, title, score), using a pre-rendered illustration of the sealed box in the run's city as the background. Everything but the numbers is built ahead of time, so drawing a card fits the Workers Free plan's 10 ms of CPU.
 - Opening the link shows the result and a "Pack your own" button. Daily Box links also say "Same pile as today's challenge. Can you beat 38.6 kg?"
 
 **What a result stores:** id, mode, seed, the placement log, the computed stats, the title, and the created time. No name, no IP address, no device data. Results expire after 180 days.
@@ -189,7 +200,7 @@ The design holds nothing worth stealing and trusts nothing the browser sends: no
 
 ## Performance, accessibility, privacy
 
-- **Loading:** the landing scene and the sala render first (under 600 KB). Item geometry and shader variants load in the background while Nanay's note is on screen.
+- **Loading:** the landing scene and its room render first (under 600 KB). Item geometry and shader variants load in the background while Nanay's note is on screen.
 - **Caching:** static assets get hashed filenames with year-long cache headers; the result page and OG image are cached at the edge after first render.
 - **Controls:** touch first (drag, tap to rotate), with mouse and keyboard on desktop (arrow keys move, E rotates, R tips the item on its side, Space drops, 1 to 3 pick from the tray, L leaves an item; key hints show on the buttons on desktop only).
 - **Reduced motion:** honours the system setting. Camera moves become cuts, dust and squash animations switch off.
@@ -205,7 +216,7 @@ Five stages. Each ends with something playable or deployable.
 2. **Playable grey box.** Three.js scene with plain boxes for items, drag, rotate, drop, timer, scale. Tune pile size and weight bands by playing it.
 3. **Server and security.** Worker routes, signed seed tokens, replay verification, D1 tables, Turnstile, rate limits, headers. Deployed to a preview URL.
 4. **The look.** Shaders, sala lighting, procedural item meshes, post-processing, seal and weigh-in animations, low-power mode.
-4b. **Overseas locations.** The box is packed where the OFW works, not in the Philippine sala: Middle East, Europe, Japan and US to start, each its own room and window view. Each run's location comes from its seed (random per Free Pack; the Daily Box seed fixes it for everyone that day), so the server replays it with no change to the token. The pile keeps the shared pasalubong core and adds about 8 local items per location, roughly a third of the pile; requests can name local items. Needs its own stage plan.
+4b. **Overseas locations.** The box is packed where the OFW works, not in the Philippine sala: Dubai, Milan, Tokyo and Los Angeles to start, each its own room and window shadow. Each run's location comes from its seed (random per Free Pack; the Daily Box seed fixes it for everyone that day), so the server replays it with no change to the token. The pile keeps the shared pasalubong core and adds 10 local items per location, roughly a third of the pile; requests can name local items. Plan and results in `docs/plans/stage-4b.md`.
 5. **Sharing and launch.** On-device result card, OG image route, result page, privacy page, security audit, then production deploy to box.acbalaga.dev.
 
 ## Acceptance tests

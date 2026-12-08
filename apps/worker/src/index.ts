@@ -1,14 +1,18 @@
 /**
  * The game's Worker. Static assets are served before this script runs; only
- * /api/* reaches it (run_worker_first in wrangler.jsonc).
+ * /api/*, /r/* and /og/* reach it (run_worker_first in wrangler.jsonc).
+ * The preview card's parts sit in the assets under /og/ too, so they are
+ * reachable through the ASSETS binding only, never directly.
  */
 import * as v from "valibot";
-import { dailySeed } from "@balikbayan/core";
+import { dailySeed, manilaDate as manilaDay } from "@balikbayan/core";
 import { readCapped } from "./body.ts";
 import { manilaDate, MAX_BODY_BYTES, newResultId } from "./util.ts";
-import { json } from "./headers.ts";
+import { html, json } from "./headers.ts";
+import { png, renderCard, type AssetFetcher } from "./og.ts";
+import { notFoundPage, resultPage } from "./pages.ts";
 import { ModeSchema } from "./schema.ts";
-import { claimToken, purgeExpired, saveResult } from "./store.ts";
+import { claimToken, getResult, purgeExpired, saveResult, type ResultRow } from "./store.ts";
 import { submit } from "./submit.ts";
 import { importKey, newJti, randomBytes, signToken, TOKEN_TTL_MS, type Mode } from "./token.ts";
 import { verifyTurnstile } from "./turnstile.ts";
@@ -16,6 +20,8 @@ import { hmacKey, readSecret, turnstileConfig, type SecretValue } from "./config
 
 export interface Env {
   DB: D1Database;
+  /** The static assets, for the preview card's pre-built parts. */
+  ASSETS: AssetFetcher;
   SUBMIT_LIMIT: RateLimit;
   /** Plain-text secret or a Secrets Store binding; see config.ts. */
   TOKEN_HMAC_KEY: SecretValue;
@@ -80,10 +86,67 @@ async function result(req: Request, env: Env, url: URL, hmac: string, turnstileS
   return json(out.status, out.body);
 }
 
+/** Result ids are exactly 10 characters of [A-Za-z0-9]; nothing else reaches the database. */
+const RESULT_ID = /^[A-Za-z0-9]{10}$/;
+
+/**
+ * How long a result page may be cached. A Daily Box page made today says
+ * "Can you beat it?" only until Manila midnight, so it expires then.
+ */
+export function pageTtl(mode: "daily" | "free", createdAt: number, now: number): number {
+  const DAY = 86_400;
+  if (mode !== "daily" || manilaDay(createdAt) !== manilaDay(now)) return DAY;
+  // Manila is UTC+8 with no daylight saving.
+  const manilaMs = now + 8 * 3_600_000;
+  const untilMidnight = Math.ceil((86_400_000 - (manilaMs % 86_400_000)) / 1000);
+  return Math.max(60, Math.min(DAY, untilMidnight));
+}
+
+/** The edge cache works on the custom domain (not on workers.dev); tests have none. */
+function edgeCache(): Cache | null {
+  return typeof caches !== "undefined" ? (caches as unknown as { default: Cache }).default : null;
+}
+
+/**
+ * GET or HEAD for a stored result: /r/{id} (page) and /og/{id}.png (card).
+ * Bad ids get a 404 without touching the database; 404s are never cached.
+ */
+async function resultRoute(
+  req: Request,
+  env: Env,
+  url: URL,
+  ctx: ExecutionContext | undefined,
+  id: string,
+  render: (row: ResultRow, now: number) => Promise<Response>,
+): Promise<Response> {
+  if (req.method !== "GET" && req.method !== "HEAD") return json(405, { error: "method" }, { Allow: "GET, HEAD" });
+  if (!RESULT_ID.test(id)) return html(404, notFoundPage(), 0);
+  const cache = edgeCache();
+  const key = new Request(url.origin + url.pathname);
+  const hit = await cache?.match(key);
+  if (hit) return hit;
+  const now = Date.now();
+  const row = await db(env, (d) => getResult(d, id, now));
+  if (!row) return html(404, notFoundPage(), 0);
+  const res = await render(row, now);
+  if (cache && ctx) ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+
 export default {
-  async fetch(req, env): Promise<Response> {
+  async fetch(req, env, ctx): Promise<Response> {
     const url = new URL(req.url);
     try {
+      if (url.pathname.startsWith("/r/")) {
+        return await resultRoute(req, env, url, ctx, url.pathname.slice("/r/".length), async (row, now) =>
+          html(200, resultPage(row, url.origin, now), pageTtl(row.mode, row.createdAt, now)),
+        );
+      }
+      if (url.pathname.startsWith("/og/")) {
+        const m = /^\/og\/([^/]*)\.png$/.exec(url.pathname);
+        // A result never changes, so its card can be cached for a day.
+        return await resultRoute(req, env, url, ctx, m?.[1] ?? "", async (row) => png(await renderCard(env.ASSETS, url.origin, row), 86_400));
+      }
       if (url.pathname === "/api/seed" || url.pathname === "/api/result") {
         if (url.pathname === "/api/seed") {
           if (req.method !== "GET") return json(405, { error: "method" }, { Allow: "GET" });

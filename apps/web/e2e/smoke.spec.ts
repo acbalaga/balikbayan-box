@@ -76,6 +76,38 @@ test("a full run gets a signed seed, plays, seals, and the server verifies the s
     expect(server.result.title).toBe(shownTitle);
   }
   expect(errors).toEqual([]);
+
+  // The share card is made on the device. Headless Chromium can't share files, so it downloads.
+  const id = await page.locator(".verify").getAttribute("data-result-id");
+  await expect(page.locator(".share-row")).toHaveAttribute("data-ready", "");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download image" }).click()]);
+  expect(download.suggestedFilename()).toBe("balikbayan-box.jpg");
+  const jpeg = await import("node:fs").then((fs) => download.path().then((p) => fs.readFileSync(p)));
+  expect([jpeg[0], jpeg[1]]).toEqual([0xff, 0xd8]);
+  expect(jpeg.length).toBeGreaterThan(50_000);
+  if (process.env.SHARE_CARD_OUT) await download.saveAs(`${process.env.SHARE_CARD_OUT}/share-${test.info().project.name}.jpg`);
+  // Copy link puts the verified result's address on the clipboard.
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect(page.locator(".share-note")).toHaveText("Link copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp(`/r/${id}$`));
+  expect(errors).toEqual([]);
+
+  // The result link opens the server's page with the same score, under the strict page CSP.
+  await page.getByRole("link", { name: "Open your result page" }).click();
+  await expect(page).toHaveURL(new RegExp(`/r/${id}$`));
+  await expect(page.locator(".result-score .score")).toHaveText(String(shownScore));
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", new RegExp(`/og/${id}\\.png$`));
+  // The preview card is drawn by the Worker from the bands in the static assets.
+  const card = await page.request.get(`/og/${id}.png`);
+  expect(card.status()).toBe(200);
+  expect(card.headers()["content-type"]).toBe("image/png");
+  const png = await card.body();
+  expect(png.subarray(1, 4).toString()).toBe("PNG");
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+  await page.getByRole("link", { name: "Privacy" }).click();
+  await expect(page.getByText("Nothing personal is collected.")).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test("drag from the tray drops on the box, release over the tray cancels, and rotate keeps the item centred", async ({ page }) => {

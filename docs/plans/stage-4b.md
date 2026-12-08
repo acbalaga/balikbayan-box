@@ -1,6 +1,6 @@
 # Stage 4b plan: overseas locations
 
-Status: **approved by Fred on 2026-12-07 (draft item lists accepted); milestone 3 (item looks) in progress**
+Status: **approved by Fred on 2026-12-07 (draft item lists accepted); all four milestones built and checked on Fred's phone; playtest fixtures from desktop and phone in (2026-12-08)**
 
 ## Decisions with Fred (2026-12-07)
 
@@ -140,3 +140,16 @@ Numbers: JS 178.9 KB gzipped (was 177.1), first load 816 KB, no new draw calls. 
 Numbers: JS 179.5 KB gzipped (was 178.9). Unit tests: core 91, web 60, worker 40. Browser tests: 14 passed, 4 skipped.
 
 Left for milestone 4: per-city chat lines, spec Visual direction rewrite, and Fred's phone frame-time check in all four rooms.
+
+## Milestone 4: copy and spec (built)
+
+- **Local chat lines** (`copy.ts`): when a relative's chat asks for a local item, one of three lines for that city names the place ("Nasa Milan ka pala! Hard cheese naman, para sosyal kami dito.", "Nasa States ka na, giant teddy bear na. Yung jumbo ha, para sulit."). Shared-core items keep the old lines. Cosmetic only: picked from the seed and chat index, no effect on replay. No line opens with "Anak," because the sender can be Bunso or a cousin. Test: every local "add" chat over 400 seeds mentions its city, country or region; the copy rules (no em dashes, no brands) cover the new lines.
+- **Spec updated** (Fred's Dec 6 setting decision, now written through): landing screen is the OFW's room abroad showing today's Daily Box city; Visual direction describes the rented room abroad; a Rooms table (floor, window shadow, light per city) with the rule that the floor stays darker or cooler than the kraft box; local chat lines in the Player experience; Loading and the 4b build-plan line updated (10 local items, link to this plan).
+
+Numbers: JS 179.9 KB gzipped. Unit tests: core 91, web 61, worker 40. Browser tests: 14 passed, 4 skipped.
+
+## Still open for Stage 4b
+
+- ~~**Fred's phone check**~~ Done 2026-12-08: **16.7 ms** on his mid-range Android (the screen's 60 Hz cap) and **8.4 ms** on his MacBook, across the rooms. Passes the 30 fps floor with room to spare.
+- **Fresh playtest fixture:** desktop export added 2026-12-08 as `packages/core/test/fixtures/fred-playtest-2026-12-08-desktop.json` (two Tokyo runs, scores 499 and 649) and `fred-playtest-2026-12-08-phone.json` (two Tokyo runs, 598 and 685). All four replay exactly.
+- **Props per room:** deferred in milestone 2; only if the rooms feel bare on the phone.

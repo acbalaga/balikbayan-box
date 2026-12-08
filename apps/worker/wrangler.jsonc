@@ -5,9 +5,11 @@
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "../web/dist",
+    // The preview card reads its pre-built parts (/og/*.bin) through this binding.
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    // Assets are served first; only the API reaches the script.
-    "run_worker_first": ["/api/*"]
+    // Assets are served first; only the API, result pages and preview cards reach the script.
+    "run_worker_first": ["/api/*", "/r/*", "/og/*"]
   },
   // No database_id: the first `wrangler deploy` creates the database by name
   // and later deploys reuse it. Paste the id here afterwards if you like.

@@ -103,3 +103,36 @@ test("API responses carry the security headers and are never cached", async ({ r
   expect(h["x-frame-options"]).toBe("DENY");
   expect(h["referrer-policy"]).toBe("strict-origin-when-cross-origin");
 });
+
+test("result pages: bad ids never reach the database, wrong methods are refused, headers are strict", async ({ request }) => {
+  for (const bad of ["x", "AbCdEf12345", "%27%20OR%201%3D1--", "..%2F..%2Fetc", "A".repeat(4000)]) {
+    const r = await request.get(`/r/${bad}`);
+    expect(r.status(), bad).toBe(404);
+    expect(r.headers()["content-type"]).toContain("text/html");
+  }
+  const missing = await request.get("/r/Zzzzzzzzz9");
+  expect(missing.status()).toBe(404);
+  expect(missing.headers()["content-security-policy"]).toContain("script-src 'none'");
+  expect(missing.headers()["strict-transport-security"]).toContain("max-age=63072000");
+  expect((await request.post("/r/Zzzzzzzzz9")).status()).toBe(405);
+});
+
+test("preview cards: bad ids 404, the card's raw parts are not served, wrong methods are refused", async ({ request }) => {
+  for (const bad of ["x.png", "AbCdEf12345.png", "%27%20OR%201%3D1--.png", "Zzzzzzzzz9.jpg", `${"A".repeat(4000)}.png`]) {
+    expect((await request.get(`/og/${bad}`)).status(), bad).toBe(404);
+  }
+  // The pre-built bands are in the static assets, but only the Worker reads them.
+  for (const part of ["top-tokyo.bin", "title-pro.bin", "glyphs.bin"]) {
+    expect((await request.get(`/og/${part}`)).status(), part).toBe(404);
+  }
+  expect((await request.get("/og/Zzzzzzzzz9.png")).status()).toBe(404);
+  expect((await request.post("/og/Zzzzzzzzz9.png")).status()).toBe(405);
+});
+
+test("static pages carry HSTS and the strict headers", async ({ request }) => {
+  for (const path of ["/", "/privacy.html"]) {
+    const h = (await request.get(path)).headers();
+    expect(h["strict-transport-security"], path).toContain("max-age=63072000");
+    expect(h["content-security-policy"], path).toContain("frame-ancestors 'none'");
+  }
+});

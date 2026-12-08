@@ -2,7 +2,7 @@
  * All game copy. English with Filipino terms, no em dashes, no real brands.
  * Templates are fixed; the only inserted values are catalog names and relatives.
  */
-import { catalogById, TITLES, type Chat, type Request, type TitleKey } from "@balikbayan/core";
+import { catalogById, TITLES, type Chat, type LocationId, type Request, type TitleKey } from "@balikbayan/core";
 
 /** Short label for an item: the part of its catalog name before any comma. */
 export function shortName(itemId: string): string {
@@ -20,6 +20,8 @@ export const NOTE_SIGNOFF = "Ingat sa biyahe. Love, Mama";
 
 /** Item names read better lower-cased inside a sentence. */
 const inline = (name: string) => name.charAt(0).toLowerCase() + name.slice(1);
+/** And back to a capital when the item starts the sentence. */
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const ADD_TEMPLATES: readonly ((item: string) => string)[] = [
   (item) => `Pasabay naman ng ${item}. Bayaran ko na lang pag-uwi mo.`,
@@ -32,6 +34,33 @@ const SWAP_TEMPLATES: readonly ((item: string, old: string) => string)[] = [
   (item, old) => `Wag na pala yung ${old}. ${item} na lang daw.`,
   (item, old) => `Change of plans, ${item} na lang instead of ${old}. Sorry na!`,
 ];
+
+/**
+ * When a relative asks for something local to where the OFW works, they say so.
+ * The family is at home in the Philippines; the city is where the box is packed.
+ */
+const LOCAL_TEMPLATES: Readonly<Record<LocationId, readonly ((item: string) => string)[]>> = {
+  dubai: [
+    (item) => `Nasa Dubai ka naman, ${item} na. Yung pang-regalo ha, hindi pang-sarili.`,
+    (item) => `Sabi ni Tita, uso daw ang ${item} diyan sa Dubai. Isa lang, promise.`,
+    (item) => `${cap(item)} daw ang dapat iuwi galing Dubai. Para may maipakita sa kapitbahay.`,
+  ],
+  milan: [
+    (item) => `Nasa Milan ka pala! ${item} naman, para sosyal kami dito.`,
+    (item) => `Mahal daw diyan sa Europe, kaya ${item} na lang. Mura lang yan diba?`,
+    (item) => `Pag galing Milan, dapat may ${item}. Yan ang sabi ng mga marites dito.`,
+  ],
+  tokyo: [
+    (item) => `${cap(item)} daw ang sikat diyan sa Japan. Para sa vlog ko.`,
+    (item) => `Pag-uwi mo galing Tokyo, dapat may ${item}. Yun lang hiling ko ngayong Pasko.`,
+    (item) => `Nakita ko online, ${item} daw diyan sa Japan. Pasabay naman!`,
+  ],
+  la: [
+    (item) => `Nasa States ka na, ${item} na. Yung jumbo ha, para sulit.`,
+    (item) => `Nakita ko online, ${item} daw diyan sa LA. Pasabay naman!`,
+    (item) => `Pag galing America, dapat may ${item}. Tradisyon na yan sa pamilya natin.`,
+  ],
+};
 
 export interface ChatMessage {
   readonly from: string;
@@ -46,7 +75,9 @@ export function chatMessage(chat: Chat, index: number, seed: number, nanayReques
     const old = inline(shortName(nanayRequests[chat.replaces]!.itemId));
     return { from, text: SWAP_TEMPLATES[(seed + index) % SWAP_TEMPLATES.length]!(item, old) };
   }
-  return { from, text: ADD_TEMPLATES[(seed + index) % ADD_TEMPLATES.length]!(item) };
+  const local = catalogById(chat.request.itemId).location;
+  const pool = local ? LOCAL_TEMPLATES[local] : ADD_TEMPLATES;
+  return { from, text: pool[(seed + index) % pool.length]!(item) };
 }
 
 /** Lines from the cargo counter at the weigh-in. */
@@ -95,7 +126,22 @@ export const UI = {
   notVerified: "Not verified. This run won't count.",
   expired: "Not verified. This box was open for more than 15 minutes.",
   busy: "Couldn't reach the server to verify this run.",
+  privacy: "Privacy",
+  resultLink: "Open your result page",
+  share: "Share",
+  download: "Download image",
+  copyLink: "Copy link",
+  copied: "Link copied",
+  copyFailed: "Couldn't copy. The link is on your result page.",
+  cardAlt: "Your share card",
 } as const;
+
+/** The text that goes with a shared card. The link is added when the server has verified the run. */
+export function shareText(title: string, score: number, city: string, daily: boolean, link: string | null): string {
+  const line = `${title}: ${score}/1000 packing a balikbayan box in ${city}.`;
+  const dare = daily ? " Same pile as today's Daily Box. Kaya mo ba?" : "";
+  return link ? `${line}${dare} ${link}` : `${line}${dare}`;
+}
 
 export function titleText(key: TitleKey): string {
   return TITLES[key];
@@ -110,7 +156,9 @@ export function allStaticCopy(): string[] {
     ...Object.values(UI),
     ...Object.values(TITLES),
     ...ADD_TEMPLATES.map((f) => f("lotion")),
+    ...Object.values(LOCAL_TEMPLATES).flatMap((list) => list.map((f) => f("dates gift box"))),
     ...SWAP_TEMPLATES.map((f) => f("kettle", "lotion")),
+    shareText("Kulang pa daw", 512, "Milan", true, "https://box.acbalaga.dev/r/AbCdEf1234"),
   ];
 }
 
