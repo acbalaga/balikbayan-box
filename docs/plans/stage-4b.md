@@ -1,6 +1,6 @@
 # Stage 4b plan: overseas locations
 
-Status: **approved by Fred on 2026-12-07 (draft item lists accepted); all four milestones built and checked on Fred's phone; desktop playtest fixture in (2026-12-08), phone logs to come**
+Status: **approved by Fred on 2026-12-07 (draft item lists accepted); all four milestones built and checked on Fred's phone; playtest fixtures from desktop and phone in (2026-12-08)**
 
 ## Decisions with Fred (2026-12-07)
 
@@ -151,5 +151,5 @@ Numbers: JS 179.9 KB gzipped. Unit tests: core 91, web 61, worker 40. Browser te
 ## Still open for Stage 4b
 
 - ~~**Fred's phone check**~~ Done 2026-12-08: **16.7 ms** on his mid-range Android (the screen's 60 Hz cap) and **8.4 ms** on his MacBook, across the rooms. Passes the 30 fps floor with room to spare.
-- **Fresh playtest fixture:** desktop export added 2026-12-08 as `packages/core/test/fixtures/fred-playtest-2026-12-08-desktop.json` (two Tokyo runs, scores 499 and 649, both replay exactly). Phone runs still to come from Fred.
+- **Fresh playtest fixture:** desktop export added 2026-12-08 as `packages/core/test/fixtures/fred-playtest-2026-12-08-desktop.json` (two Tokyo runs, scores 499 and 649) and `fred-playtest-2026-12-08-phone.json` (two Tokyo runs, 598 and 685). All four replay exactly.
 - **Props per room:** deferred in milestone 2; only if the rooms feel bare on the phone.
