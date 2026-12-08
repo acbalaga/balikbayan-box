@@ -1,0 +1,77 @@
+# Stage 5 plan: sharing and launch
+
+Status: **draft, waiting for Fred's OK**
+
+## Decisions with Fred (2026-12-08)
+
+| Question | Choice |
+|---|---|
+| Workers plan | **Free**: 10 ms CPU per request. The preview card must be cheap to draw |
+| Preview card renderer | **Hand-rolled**, no new package (see Scope 3) |
+| Analytics | **None**. CSP keeps Turnstile as its only third-party origin |
+| Launch | **Separate launch PR** after Fred's scanner, unfurl and share checks |
+
+## Goal
+
+A finished run can be shared two ways (spec, Shareable results): an image the phone shares directly, and a short link whose preview card the server draws from the verified numbers. Then a security pass and launch on box.acbalaga.dev. The server still never accepts an image, a score or text from a player.
+
+## Scope
+
+1. **On-device share card (web).** After the stamp, the game renders the sealed box with `captureFrame` and composes a 1080 × 1350 portrait card on a canvas: the render, weight ("38.6 kg / 40 kg"), fill %, requests met, title, city, date (Manila), and the site address. All text comes from the result and fixed copy.
+   - **Share** on phones: Web Share API with the image file and the result link.
+   - **Desktop fallback:** Download image, plus Copy link.
+   - Practice runs (no server result) get the image but no link.
+2. **Result page `GET /r/{id}` (Worker).** Id checked against `^[A-Za-z0-9]{10}$` before any lookup. Server-rendered HTML from the stored stats with no inline script or style: title, score, city, weight, fill, requests met, items packed, date, a text summary for screen readers, and a **Pack your own** button to `/`. Daily Box links add "Same pile as today's challenge. Can you beat 38.6 kg?" while that day's Daily Box is still on. Open Graph and Twitter card tags point to `/og/{id}.png`. Unknown or expired id: a plain 404 page with the same button.
+3. **Preview card `GET /og/{id}.png` (Worker), 1200 × 630, built for the 10 ms CPU limit.**
+   - The card is stacked in horizontal bands. Every band that doesn't depend on the numbers is **pre-rendered and pre-compressed at build time**: a header band, an illustration band per city (the sealed box in that city's room, from the game's own renderer), and a title band per title (5). A build script renders them in a browser with the game's fonts and writes each band as ready-to-join compressed PNG data plus its checksum.
+   - At request time the Worker only draws the **numbers band** at the bottom (weight, fill, requests, score, date) from a pre-rendered glyph sheet, compresses that one small band with the platform's built-in `CompressionStream`, joins the bands into one PNG, and fixes up the checksums. No image library, no font rasteriser.
+   - Bands are served to the Worker from the static assets (`ASSETS` binding), not bundled into the script.
+   - A unit test decodes the PNG in Node and checks size, colour type and pixels in each band; a timing test keeps the Worker's own work well under 10 ms.
+4. **Caching.** `/r/{id}` and `/og/{id}.png` get `Cache-Control: public, max-age=86400` and go through the Workers Cache API. Note: the Cache API does nothing on workers.dev, so edge caching only starts once box.acbalaga.dev is attached; until then every request renders (still cheap).
+5. **Privacy page.** Static `/privacy.html`, linked from the start screen and result page: nothing personal is collected, no cookies, no analytics, IPs used only by the rate limiter and never stored, results deleted after 180 days, Turnstile runs on submit.
+6. **Security pass (spec, Before launch).**
+   - **Missing today:** `Strict-Transport-Security` (spec asks for HSTS with preload). Add to static and API headers.
+   - New routes get the same header set; the result page's CSP is the strict one (no Turnstile needed there).
+   - Scripted attacks extended to the new routes: bad id patterns, SQL-like ids, very long paths, HEAD and POST on GET routes.
+   - Repo audit: secrets, `.dev.vars` ignored, dependency list, `npm audit`; findings and fixes written into this plan.
+7. **Launch PR (separate, after this stage's PR).** `routes: [{ pattern: "box.acbalaga.dev", custom_domain: true }]` in `wrangler.jsonc`, so the deploy attaches the domain. A launch checklist for Fred's dashboard steps: Turnstile hostname, the zone WAF rate-limit rule (spec), HSTS preload submission, the external header scanner, and the unfurl and share checks.
+
+## Routine calls (mine)
+
+- **`run_worker_first`** grows to `["/api/*", "/r/*", "/og/*"]`; everything else stays plain static assets.
+- **Result link format:** `/r/{id}` on the current host, so workers.dev links keep working until launch.
+- **Card copy** stays English with Filipino titles, no em dashes; the site address on the card is the request's host.
+- **No new dependencies.** PNG writing, CRC32 and Adler-32 are about 150 lines in the Worker; band generation reuses Playwright, already a dev dependency.
+
+## Files
+
+- `apps/web/src/ui/share.ts` (new): card composition, Web Share and fallbacks; `ui/screens.ts` result screen gets Share, Download and Copy link.
+- `apps/web/public/privacy.html`, `apps/web/public/page.css` (new): privacy page and the server pages' stylesheet.
+- `scripts/og-bands.ts` (new): renders and pre-compresses the card bands and glyph sheet into `apps/web/public/og/`.
+- `apps/worker/src/png.ts` (new): band joining, CRC32, Adler-32, numbers band.
+- `apps/worker/src/pages.ts` (new): `/r/{id}` and 404 HTML, escaped through one function even though every value is from a fixed list or a number.
+- `apps/worker/src/index.ts`, `store.ts`: routes, result lookup (parameterised).
+- `apps/worker/wrangler.jsonc`: `run_worker_first`, `ASSETS` binding.
+- `apps/worker/src/headers.ts`, `apps/web/public/_headers`: HSTS.
+
+## Tests
+
+- **Worker:** `/r/{id}` renders the stored numbers and the right OG tags; bad and unknown ids get 404 with no database call for bad patterns; Daily line only for daily results; HTML contains no `<script>`. `/og/{id}.png` is a valid 1200 × 630 PNG that decodes in Node, with the numbers band drawn; checksums verify.
+- **Web:** card composition at a fixed seed (canvas size, text present); share falls back to download and copy when `navigator.share` is missing.
+- **Browser (e2e):** finish a run against the local Worker, follow the result link, page shows the same score; the PNG route returns an image; privacy page loads under the CSP; share button present.
+- **Spec acceptance (Fred, on real devices after launch):** link unfurls on LinkedIn, Messenger and X; Share sends the image to Messenger from Android and iPhone; header scanner scores A or better.
+- **Budgets:** existing JS and first-load checks; band assets are served only to the Worker and link previews, so they don't count toward first load.
+
+## Milestones
+
+1. **Result page and privacy page:** routes, lookup, HTML, HSTS, attacks extended. Links work on workers.dev.
+2. **Preview card:** band script, PNG writer, `/og/{id}.png`, CPU timing.
+3. **On-device card and Share:** composition, Web Share, fallbacks.
+4. **Audit write-up and launch PR:** findings, fixes, then the custom-domain PR and Fred's checklist.
+
+## Risks
+
+- **10 ms CPU.** Joining pre-compressed bands keeps runtime work to one small band. If a cold render still runs over, the fallback is a numbers band with fewer pixels (smaller text area), not a paid plan.
+- **Unfurl caches.** Platforms cache previews hard; a broken first preview sticks. Fred tests with fresh result links, and the debug tools each platform offers.
+- **No edge cache on workers.dev.** Fine at preview-testing traffic; real caching starts at launch.
+- **iPhone Web Share with files** needs a user tap in the same task; the Share button calls it directly from the click.
