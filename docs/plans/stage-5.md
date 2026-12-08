@@ -1,6 +1,6 @@
 # Stage 5 plan: sharing and launch
 
-Status: **approved by Fred on 2026-12-08; milestones 1 to 3 built**
+Status: **approved by Fred on 2026-12-08; milestones 1 to 4 built, launch PR next**
 
 ## Decisions with Fred (2026-12-08)
 
@@ -115,3 +115,32 @@ Numbers: JS 180.0 KB gzipped (unchanged; card parts are server-only). Unit tests
 - **Tests:** web `share.test.ts` (card strings, share text with and without link and dare, which buttons show where, every string drawn inside the canvas). Browser: the full run waits for the card, downloads it (JPEG, named `balikbayan-box.jpg`), and Copy link puts the verified `/r/{id}` on the clipboard. Real-device Share to Messenger stays on Fred's checklist (headless Chromium can't share files).
 
 Numbers: JS 181.8 KB gzipped. Unit tests: core 91, web 65, worker 62. Browser tests: 17 passed, 7 skipped.
+
+## Milestone 4: security audit (2026-12-08)
+
+| Check | Result |
+|---|---|
+| Secrets in the tree | None. Only `apps/worker/.dev.vars.example`, holding a dev-only HMAC key and Cloudflare's published Turnstile test keys; the Worker refuses the test keys off localhost |
+| Secrets in history | None found (searched all commits for key-shaped strings and private key headers) |
+| `.dev.vars` | Ignored by `.gitignore` |
+| Dependencies | All exact versions, lockfile committed. Runtime: `three` (client), `valibot` (Worker). This stage added none |
+| `npm audit` | 0 vulnerabilities, with and without dev dependencies |
+| Headers | CSP, HSTS, nosniff, frame denial, referrer and permissions policies, COOP and CORP on static files, API, pages and cards (browser tests check each route kind). Server pages: `script-src 'none'`, `connect-src 'none'`. Card image: CORP `cross-origin` only |
+| Input surface | `/api/seed` (mode only), `/api/result` (JSON capped, schema-checked, replayed), `/r/{id}` and `/og/{id}.png` (id pattern checked before any query). No route takes text, images or scores from a player |
+| Personal data | None stored. The rate limiter keys on IP in memory only; no cookies, no analytics |
+| Card parts | Served only through the `ASSETS` binding; `/og/*.bin` answers 404 to the public |
+| Live headers | Not checked from this session (its network can't reach box.acbalaga.dev). Covered by the external scanner on the checklist |
+
+No findings needed a fix beyond what milestones 1 to 3 already did (HSTS added, strict page CSP, Blob URL instead of a wider `img-src`).
+
+## Launch checklist (Fred)
+
+The launch PR adds `routes: [{ pattern: "box.acbalaga.dev", custom_domain: true }]` to `wrangler.jsonc`, so deploys keep the domain attached. Then, on Cloudflare and real devices:
+
+- [ ] **Turnstile:** widget hostnames include `box.acbalaga.dev` (fixes the desktop error from the 4b feedback)
+- [ ] **WAF rate-limit rule** on the zone: `/api/result`, 10 requests per minute per IP, block (the Worker's own limiter counts per location)
+- [ ] **External header scanner** (for example securityheaders.com) on `https://box.acbalaga.dev/`: A or better
+- [ ] **HSTS preload:** submit `acbalaga.dev` at hstspreload.org (decided 2026-12-08; every subdomain is HTTPS)
+- [ ] **Unfurls:** paste a fresh result link in LinkedIn (Post Inspector), Messenger, Facebook (Sharing Debugger) and X; each shows the card
+- [ ] **Share:** from Android Chrome and iPhone Safari, Share sends the image to Messenger
+- [ ] **Edge cache:** open a result link twice; the second response has `cf-cache-status: HIT`
