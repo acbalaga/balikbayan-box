@@ -1,6 +1,6 @@
 # Stage 5 plan: sharing and launch
 
-Status: **approved by Fred on 2026-12-08; milestone 1 built**
+Status: **approved by Fred on 2026-12-08; milestones 1 and 2 built**
 
 ## Decisions with Fred (2026-12-08)
 
@@ -89,3 +89,17 @@ A finished run can be shared two ways (spec, Shareable results): an image the ph
 - **Tests:** worker `pages.test.ts` (rendering, OG tags, no script, bad ids never queried, 404 uncached, methods, daily line, cache lifetime, Manila date, escaping). Browser: the full-run test follows the result link and the privacy link; attacks on `/r/` (bad ids, POST) and HSTS on static pages.
 
 Numbers: JS 180.0 KB gzipped. Unit tests: core 91, web 61, worker 48. Browser tests: 16 passed, 6 skipped.
+
+## Milestone 2: preview card (built)
+
+- **`GET /og/{id}.png`** (`apps/worker/src/og.ts`, `png.ts`): same id check, lookup, GET/HEAD rule and edge cache as `/r/{id}`. A result never changes, so the card is cached for a day. `Cross-Origin-Resource-Policy: cross-origin` on the image only, since other sites show it.
+- **Layout, 1200 × 630:** top band 400 px (wordmark tag, the sealed box in the city's room from the game's own renderer, "Packed in {city}" tag), title band 90 px (stencil title on paper, accent rule), numbers band 140 px (score in accent, weight with "/ 40.0 kg", fill, requests, then "Daily Box, Dec 8, 2026" and the site address on the right).
+- **Pre-built parts** (`scripts/og-bands.ts`, output committed in `apps/web/public/og/`, 2.3 MB in all): 4 top bands (400 to 590 KB each), 5 title bands (about 10 KB), and a glyph sheet (two sizes: Big Shoulders Display for values, Atkinson Hyperlegible Next for labels). Bands are row-filtered (best of the five PNG filters per row), deflated with a full flush so they join byte-aligned, and stored as ready IDAT chunks with their Adler-32. Re-run the script when titles, cities, fonts or the rooms change; a test fails if a city or title has no band.
+- **At request time** the Worker draws the numbers band from the glyph sheet, deflates it with `CompressionStream` as the stream's last block, combines the three Adler-32s, CRCs only the new chunk, and adds IEND. Parts are fetched once per isolate through the `ASSETS` binding.
+- **Parts are not public:** `/og/*` runs the Worker first, and it answers 404 to anything but `/og/{id}.png`. The binding reads the assets directly.
+- **Site address on the card** is the request's host, drawn only if it is a plain host name (letters, digits, dots, hyphens, up to 40 characters).
+- **CPU:** 4.6 ms median wall time in Node for draw, deflate and join, warm (draw 0.5, Adler 0.6, deflate 2.5). A cold isolate pays JIT and the three part fetches once; the edge cache absorbs repeat unfurls on the custom domain.
+- **Card size:** about 0.4 to 0.6 MB, under every unfurler's limit (test caps it at 1 MB).
+- **Tests:** worker `og.test.ts` decodes every city's card in Node with a small PNG reader (every CRC checked, zlib checks the Adler-32, all five filters undone), checks each band's pixels, that only the numbers band changes between scores, one fetch per part per isolate, glyph coverage, host filtering, timing (median under 8 ms), and route behaviour (headers, 404 with no query for bad ids or raw part names, HEAD, 405, 500 without details when parts are missing). Browser: the full run fetches its card from real Wrangler and checks PNG and size; attacks check bad ids, raw parts unreachable, POST refused.
+
+Numbers: JS 180.0 KB gzipped (unchanged; card parts are server-only). Unit tests: core 91, web 61, worker 62. Browser tests: 17 passed, 7 skipped.

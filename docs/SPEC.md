@@ -138,7 +138,7 @@ Sharing has two layers: a screenshot the player's phone shares directly, and a l
 **2. The link (made on the server)**
 
 - Submitting a run returns a short result link: `/r/{id}`, where the id is 10 random characters.
-- That page serves Open Graph tags pointing to `/og/{id}.png`, a 1200×630 card the Worker draws from the verified numbers (weight, fill %, title, score), using a pre-rendered box illustration as the background.
+- That page serves Open Graph tags pointing to `/og/{id}.png`, a 1200×630 card the Worker draws from the verified numbers (weight, fill %, title, score), using a pre-rendered illustration of the sealed box in the run's city as the background. Everything but the numbers is built ahead of time, so drawing a card fits the Workers Free plan's 10 ms of CPU.
 - Opening the link shows the result and a "Pack your own" button. Daily Box links also say "Same pile as today's challenge. Can you beat 38.6 kg?"
 
 **What a result stores:** id, mode, seed, the placement log, the computed stats, the title, and the created time. No name, no IP address, no device data. Results expire after 180 days.

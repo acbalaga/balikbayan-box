@@ -1,15 +1,18 @@
 /**
  * The game's Worker. Static assets are served before this script runs; only
  * /api/*, /r/* and /og/* reach it (run_worker_first in wrangler.jsonc).
+ * The preview card's parts sit in the assets under /og/ too, so they are
+ * reachable through the ASSETS binding only, never directly.
  */
 import * as v from "valibot";
 import { dailySeed, manilaDate as manilaDay } from "@balikbayan/core";
 import { readCapped } from "./body.ts";
 import { manilaDate, MAX_BODY_BYTES, newResultId } from "./util.ts";
 import { html, json } from "./headers.ts";
+import { png, renderCard, type AssetFetcher } from "./og.ts";
 import { notFoundPage, resultPage } from "./pages.ts";
 import { ModeSchema } from "./schema.ts";
-import { claimToken, getResult, purgeExpired, saveResult } from "./store.ts";
+import { claimToken, getResult, purgeExpired, saveResult, type ResultRow } from "./store.ts";
 import { submit } from "./submit.ts";
 import { importKey, newJti, randomBytes, signToken, TOKEN_TTL_MS, type Mode } from "./token.ts";
 import { verifyTurnstile } from "./turnstile.ts";
@@ -17,6 +20,8 @@ import { hmacKey, readSecret, turnstileConfig, type SecretValue } from "./config
 
 export interface Env {
   DB: D1Database;
+  /** The static assets, for the preview card's pre-built parts. */
+  ASSETS: AssetFetcher;
   SUBMIT_LIMIT: RateLimit;
   /** Plain-text secret or a Secrets Store binding; see config.ts. */
   TOKEN_HMAC_KEY: SecretValue;
@@ -97,19 +102,33 @@ export function pageTtl(mode: "daily" | "free", createdAt: number, now: number):
   return Math.max(60, Math.min(DAY, untilMidnight));
 }
 
-async function resultRoute(req: Request, env: Env, url: URL, ctx: ExecutionContext | undefined): Promise<Response> {
+/** The edge cache works on the custom domain (not on workers.dev); tests have none. */
+function edgeCache(): Cache | null {
+  return typeof caches !== "undefined" ? (caches as unknown as { default: Cache }).default : null;
+}
+
+/**
+ * GET or HEAD for a stored result: /r/{id} (page) and /og/{id}.png (card).
+ * Bad ids get a 404 without touching the database; 404s are never cached.
+ */
+async function resultRoute(
+  req: Request,
+  env: Env,
+  url: URL,
+  ctx: ExecutionContext | undefined,
+  id: string,
+  render: (row: ResultRow, now: number) => Promise<Response>,
+): Promise<Response> {
   if (req.method !== "GET" && req.method !== "HEAD") return json(405, { error: "method" }, { Allow: "GET, HEAD" });
-  const id = url.pathname.slice("/r/".length);
   if (!RESULT_ID.test(id)) return html(404, notFoundPage(), 0);
-  // The edge cache works on the custom domain (not on workers.dev); skip it in tests.
-  const cache = typeof caches !== "undefined" ? (caches as unknown as { default: Cache }).default : null;
+  const cache = edgeCache();
   const key = new Request(url.origin + url.pathname);
   const hit = await cache?.match(key);
   if (hit) return hit;
   const now = Date.now();
   const row = await db(env, (d) => getResult(d, id, now));
   if (!row) return html(404, notFoundPage(), 0);
-  const res = html(200, resultPage(row, url.origin, now), pageTtl(row.mode, row.createdAt, now));
+  const res = await render(row, now);
   if (cache && ctx) ctx.waitUntil(cache.put(key, res.clone()));
   return res;
 }
@@ -118,7 +137,16 @@ export default {
   async fetch(req, env, ctx): Promise<Response> {
     const url = new URL(req.url);
     try {
-      if (url.pathname.startsWith("/r/")) return await resultRoute(req, env, url, ctx);
+      if (url.pathname.startsWith("/r/")) {
+        return await resultRoute(req, env, url, ctx, url.pathname.slice("/r/".length), async (row, now) =>
+          html(200, resultPage(row, url.origin, now), pageTtl(row.mode, row.createdAt, now)),
+        );
+      }
+      if (url.pathname.startsWith("/og/")) {
+        const m = /^\/og\/([^/]*)\.png$/.exec(url.pathname);
+        // A result never changes, so its card can be cached for a day.
+        return await resultRoute(req, env, url, ctx, m?.[1] ?? "", async (row) => png(await renderCard(env.ASSETS, url.origin, row), 86_400));
+      }
       if (url.pathname === "/api/seed" || url.pathname === "/api/result") {
         if (url.pathname === "/api/seed") {
           if (req.method !== "GET") return json(405, { error: "method" }, { Allow: "GET" });

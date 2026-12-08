@@ -83,6 +83,13 @@ test("a full run gets a signed seed, plays, seals, and the server verifies the s
   await expect(page).toHaveURL(new RegExp(`/r/${id}$`));
   await expect(page.locator(".result-score .score")).toHaveText(String(shownScore));
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", new RegExp(`/og/${id}\\.png$`));
+  // The preview card is drawn by the Worker from the bands in the static assets.
+  const card = await page.request.get(`/og/${id}.png`);
+  expect(card.status()).toBe(200);
+  expect(card.headers()["content-type"]).toBe("image/png");
+  const png = await card.body();
+  expect(png.subarray(1, 4).toString()).toBe("PNG");
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
   await page.getByRole("link", { name: "Privacy" }).click();
   await expect(page.getByText("Nothing personal is collected.")).toBeVisible();
   expect(errors).toEqual([]);

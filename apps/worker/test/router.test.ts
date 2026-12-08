@@ -37,6 +37,7 @@ function env(over: Partial<Env> = {}, limit = 10) {
     TOKEN_HMAC_KEY: "local-dev-only-key-not-a-secret-0123456789",
     TURNSTILE_SECRET: TEST_SECRET_PASS,
     TURNSTILE_SITEKEY: TEST_SITEKEY_PASS,
+    ASSETS: { fetch: async () => new Response(null, { status: 404 }) },
     ...over,
   } satisfies Env;
   return { e, db };
