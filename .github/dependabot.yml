@@ -1,10 +1,19 @@
 version: 2
+# Minor and patch updates arrive as one weekly PR per ecosystem. Every merge to
+# main deploys, so this means one CI run and one deploy instead of several.
+# Major updates still get a PR each.
 updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      npm-minor-and-patch:
+        update-types: ["minor", "patch"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      actions-minor-and-patch:
+        update-types: ["minor", "patch"]
