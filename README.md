@@ -107,4 +107,8 @@ To deploy your own copy, change `routes` in `apps/worker/wrangler.jsonc` to your
 
 Built by Fred with Claude. Part of [acbalaga.dev](https://acbalaga.dev), a collection of fun builds made with AI.
 
-Every brand, label and courier in the game is made up. The 40 kg limit is a game rule, not a real courier's limit. The fonts are Atkinson Hyperlegible Next, Big Shoulders and Kalam, under the [SIL Open Font License](apps/web/public/font-licenses.txt).
+Every brand, label and courier in the game is made up. The 40 kg limit is a game rule, not a real courier's limit.
+
+## Licence
+
+The code and the pictures on this page are under the [MIT licence](LICENSE). The fonts are not: Atkinson Hyperlegible Next, Big Shoulders and Kalam stay under the [SIL Open Font License](apps/web/public/font-licenses.txt).
