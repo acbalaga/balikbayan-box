@@ -28,8 +28,9 @@
   // The production domain. It is already attached in the dashboard; listing it
   // here keeps every deploy from Workers Builds attached to it.
   "routes": [{ "pattern": "box.acbalaga.dev", "custom_domain": true }],
-  // The workers.dev address stays on for previews.
-  "workers_dev": true,
-  "preview_urls": true,
+  // box.acbalaga.dev only. The workers.dev address and preview URLs would skip
+  // the zone's WAF rule and the edge cache, and run on the production database.
+  "workers_dev": false,
+  "preview_urls": false,
   "observability": { "enabled": false }
 }
