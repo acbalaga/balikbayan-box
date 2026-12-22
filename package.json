@@ -20,7 +20,7 @@
     "serve": "(test -f apps/worker/.dev.vars || cp apps/worker/.dev.vars.example apps/worker/.dev.vars) && wrangler d1 migrations apply DB --local -c apps/worker/wrangler.jsonc && wrangler dev --infer-origin-from-routes=false -c apps/worker/wrangler.jsonc"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "1.66.1",
     "@types/node": "26.6.11",
     "tsx": "4.23.15",
     "typescript": "7.0.2",
