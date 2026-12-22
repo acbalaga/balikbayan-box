@@ -17,12 +17,14 @@ export default defineConfig({
   // Serve the built client and the API through wrangler with local D1, so the
   // real _headers (CSP), routes and database apply. Turnstile uses Cloudflare's
   // test keys from .dev.vars.example (the Worker refuses them off localhost).
+  // Without --infer-origin-from-routes=false, wrangler shows the Worker the
+  // production host from "routes", and the localhost check fails.
   webServer: {
     command: [
       "npm run build",
       "(test -f apps/worker/.dev.vars || cp apps/worker/.dev.vars.example apps/worker/.dev.vars)",
       "npx wrangler d1 migrations apply DB --local -c apps/worker/wrangler.jsonc",
-      `npx wrangler dev -c apps/worker/wrangler.jsonc --port ${PORT} --ip 127.0.0.1`,
+      `npx wrangler dev --infer-origin-from-routes=false -c apps/worker/wrangler.jsonc --port ${PORT} --ip 127.0.0.1`,
     ].join(" && "),
     url: `http://127.0.0.1:${PORT}/`,
     timeout: 120_000,

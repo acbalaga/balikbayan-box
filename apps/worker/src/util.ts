@@ -14,4 +14,21 @@ export function newResultId(): string {
   return out;
 }
 
+/**
+ * What the submit limiter counts by. An IPv4 address is used whole. An IPv6
+ * address is cut to its /64, the block one connection normally gets: counting
+ * whole addresses would let one player rotate through 2^64 of them.
+ */
+export function rateLimitKey(ip: string): string {
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [head = "", tail] = ip.toLowerCase().split("::");
+  const groups = head === "" ? [] : head.split(":");
+  if (tail !== undefined) {
+    const rest = tail === "" ? [] : tail.split(":");
+    while (groups.length + rest.length < 8) groups.push("0");
+    groups.push(...rest);
+  }
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}
+
 export { manilaDate } from "@balikbayan/core";

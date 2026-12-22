@@ -7,7 +7,7 @@
 import * as v from "valibot";
 import { dailySeed, manilaDate as manilaDay } from "@balikbayan/core";
 import { readCapped } from "./body.ts";
-import { manilaDate, MAX_BODY_BYTES, newResultId } from "./util.ts";
+import { manilaDate, MAX_BODY_BYTES, newResultId, rateLimitKey } from "./util.ts";
 import { html, json } from "./headers.ts";
 import { png, renderCard, type AssetFetcher } from "./og.ts";
 import { notFoundPage, resultPage } from "./pages.ts";
@@ -64,7 +64,7 @@ async function seed(env: Env, url: URL, hmac: string): Promise<Response> {
 async function result(req: Request, env: Env, url: URL, hmac: string, turnstileSecret: string): Promise<Response> {
   const ip = req.headers.get("CF-Connecting-IP") ?? "local";
   // The IP is the rate limiter's key only. It is never stored or logged.
-  const { success } = await env.SUBMIT_LIMIT.limit({ key: ip });
+  const { success } = await env.SUBMIT_LIMIT.limit({ key: rateLimitKey(ip) });
   if (!success) return json(429, { error: "rate_limited" }, { "Retry-After": "60" });
 
   const type = req.headers.get("Content-Type") ?? "";
@@ -151,12 +151,12 @@ export default {
         if (url.pathname === "/api/seed") {
           if (req.method !== "GET") return json(405, { error: "method" }, { Allow: "GET" });
           // Seeds need only the HMAC key, so the game stays playable while Turnstile is set up.
-          const k = await hmacKey(env.TOKEN_HMAC_KEY);
+          const k = await hmacKey(env.TOKEN_HMAC_KEY, isLocal(url.hostname));
           if (!k.ok) return json(503, { error: "not_configured", problem: k.problem });
           return await seed(env, url, k.key);
         }
         if (req.method !== "POST") return json(405, { error: "method" }, { Allow: "POST" });
-        const k = await hmacKey(env.TOKEN_HMAC_KEY);
+        const k = await hmacKey(env.TOKEN_HMAC_KEY, isLocal(url.hostname));
         if (!k.ok) return json(503, { error: "not_configured", problem: k.problem });
         const ts = await turnstileConfig(env.TURNSTILE_SECRET, env.TURNSTILE_SITEKEY, isLocal(url.hostname));
         if (!ts.ok) return json(503, { error: "not_configured", problem: ts.problem });

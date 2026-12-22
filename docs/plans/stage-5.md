@@ -144,3 +144,21 @@ The launch PR adds `routes: [{ pattern: "box.acbalaga.dev", custom_domain: true 
 - [ ] **Unfurls:** paste a fresh result link in LinkedIn (Post Inspector), Messenger, Facebook (Sharing Debugger) and X; each shows the card
 - [ ] **Share:** from Android Chrome and iPhone Safari, Share sends the image to Messenger
 - [ ] **Edge cache:** open a result link twice; the second response has `cf-cache-status: HIT`
+
+## Going public: second security pass (2026-12-22)
+
+Checked before making the repository public: every branch and pull request ref (gitleaks), PR text and comments, tokens and replay, rate limits, D1 queries, result pages, headers, CI permissions and dependencies.
+
+| Severity | Finding | Status |
+|---|---|---|
+| Medium (only if misconfigured) | The dev HMAC key in `.dev.vars.example` would work in production. Once the repo is public, anyone could sign their own seeds against a Worker set up with it | Fixed: refused off localhost (`hmac_dev_key`), like the Turnstile test keys |
+| Low | The submit limiter counted whole IPv6 addresses, so one connection could rotate through its /64. Turnstile still applied | Fixed: IPv6 is counted by /64 |
+| Low | `.gitignore` covered `.dev.vars` but not `.dev.vars.staging` and similar | Fixed |
+| Low | The workers.dev address skips the zone's WAF rule and the edge cache, so preview cards there are redrawn on every request and eat the Free plan's daily quota | Open: Fred's call (`workers_dev` and `preview_urls` in `wrangler.jsonc`) |
+| Info | `/api/seed` has no limit in the Worker, so a player can ask for many Free Pack seeds and play the easiest. Results have no leaderboard, so nothing is gained | Accepted |
+
+Secrets: none in any commit. gitleaks flags two strings, both made-up keys in unit tests. `npm audit`: 0 vulnerabilities.
+
+**CI was failing on `main` since the launch commit.** With `box.acbalaga.dev` in `routes`, `wrangler dev` shows the Worker that hostname instead of localhost, so it refused the test keys and `npm run serve` could not verify a run. Fixed with `--infer-origin-from-routes=false`. Production was not affected.
+
+README rewritten for the public, with pictures and clips filmed from the real game by `scripts/readme-media.ts` (output in `docs/media/`, not part of the build). No new packages.

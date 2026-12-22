@@ -17,7 +17,7 @@
     "sim": "npm run sim --workspace @balikbayan/core",
     "e2e": "playwright test --trace off",
     "deploy": "wrangler deploy -c apps/worker/wrangler.jsonc && wrangler d1 migrations apply DB --remote -c apps/worker/wrangler.jsonc",
-    "serve": "(test -f apps/worker/.dev.vars || cp apps/worker/.dev.vars.example apps/worker/.dev.vars) && wrangler d1 migrations apply DB --local -c apps/worker/wrangler.jsonc && wrangler dev -c apps/worker/wrangler.jsonc"
+    "serve": "(test -f apps/worker/.dev.vars || cp apps/worker/.dev.vars.example apps/worker/.dev.vars) && wrangler d1 migrations apply DB --local -c apps/worker/wrangler.jsonc && wrangler dev --infer-origin-from-routes=false -c apps/worker/wrangler.jsonc"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
