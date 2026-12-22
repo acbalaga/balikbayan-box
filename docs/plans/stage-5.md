@@ -154,7 +154,7 @@ Checked before making the repository public: every branch and pull request ref (
 | Medium (only if misconfigured) | The dev HMAC key in `.dev.vars.example` would work in production. Once the repo is public, anyone could sign their own seeds against a Worker set up with it | Fixed: refused off localhost (`hmac_dev_key`), like the Turnstile test keys |
 | Low | The submit limiter counted whole IPv6 addresses, so one connection could rotate through its /64. Turnstile still applied | Fixed: IPv6 is counted by /64 |
 | Low | `.gitignore` covered `.dev.vars` but not `.dev.vars.staging` and similar | Fixed |
-| Low | The workers.dev address skips the zone's WAF rule and the edge cache, so preview cards there are redrawn on every request and eat the Free plan's daily quota | Open: Fred's call (`workers_dev` and `preview_urls` in `wrangler.jsonc`) |
+| Low | The workers.dev address skips the zone's WAF rule and the edge cache, so preview cards there are redrawn on every request and eat the Free plan's daily quota | Fixed: Fred turned off `workers_dev` and `preview_urls` (2026-12-22). Result links shared from that address stop working |
 | Info | `/api/seed` has no limit in the Worker, so a player can ask for many Free Pack seeds and play the easiest. Results have no leaderboard, so nothing is gained | Accepted |
 
 Secrets: none in any commit. gitleaks flags two strings, both made-up keys in unit tests. `npm audit`: 0 vulnerabilities.
