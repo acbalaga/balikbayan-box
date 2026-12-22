@@ -85,12 +85,31 @@ describe("router", () => {
   });
 
   it("refuses Turnstile test secrets anywhere but localhost", async () => {
-    const { e } = env();
+    const { e } = env({ TOKEN_HMAC_KEY: "k".repeat(48) });
     const r = await call(e, "/api/result", post("{}"), "balikbayan-box.example.workers.dev");
     expect(r.status).toBe(503);
     expect(await r.json()).toEqual({ error: "not_configured", problem: "turnstile_test_key" });
     // Seeds still work, so the game stays playable while Turnstile is set up.
     expect((await call(e, "/api/seed?mode=daily", undefined, "balikbayan-box.example.workers.dev")).status).toBe(200);
+  });
+
+  it("refuses the published dev HMAC key anywhere but localhost", async () => {
+    const { e } = env();
+    expect((await call(e, "/api/seed?mode=daily")).status).toBe(200);
+    for (const [path, init] of [["/api/seed?mode=daily", undefined], ["/api/result", post("{}")]] as const) {
+      const r = await call(e, path, init, "box.example.com");
+      expect(r.status).toBe(503);
+      expect(await r.json()).toEqual({ error: "not_configured", problem: "hmac_dev_key" });
+    }
+  });
+
+  it("rate-limits an IPv6 connection by its /64", async () => {
+    const keys: string[] = [];
+    const { e } = env({ SUBMIT_LIMIT: { limit: async ({ key }: { key: string }) => (keys.push(key), { success: true }) } as RateLimit });
+    for (const ip of ["2001:db8:1:2::1", "2001:db8:1:2:aaaa::9"]) {
+      await call(e, "/api/result", { ...post("{}"), headers: { "Content-Type": "application/json", "CF-Connecting-IP": ip } });
+    }
+    expect(keys).toEqual(["2001:db8:1:2::/64", "2001:db8:1:2::/64"]);
   });
 
   it("refuses to run without a proper HMAC key, and says which check failed", async () => {
