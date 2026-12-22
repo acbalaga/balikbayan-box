@@ -9,9 +9,9 @@
   },
   "dependencies": {
     "@balikbayan/core": "0.1.0",
-    "valibot": "1.5.0"
+    "valibot": "1.6.0"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261207.1"
+    "@cloudflare/workers-types": "5.20261217.1"
   }
 }
